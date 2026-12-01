@@ -94,6 +94,7 @@ class Uninstall(unittest.TestCase):
         kind = mock.Mock()
         kind.uninstall.return_value = True
         with mock.patch.object(where, "require_frame"), \
+                mock.patch.object(where, "is_pc", return_value=False), \
                 mock.patch.object(catalog, "status_of", return_value=Status(state)), \
                 mock.patch.object(commands.kinds, "for_item", return_value=kind):
             result = CliRunner().invoke(cli.cli, ["uninstall", "xwayland-satellite"])

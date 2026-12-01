@@ -1,17 +1,12 @@
 # The PC side
 
-What a PC does for a Steam Frame, as far as this kit is concerned: a
-build script and the commands the kit's own docs assume on the PC.
-Nothing here runs on the Frame, and nothing in the kit's catalog looks
-under `pc/`. The PC runs Plasma 6 on Wayland; the script builds on any
-distribution.
+What a PC does for a Steam Frame, as far as this kit is concerned. The
+kit's `cjf` runs on the PC too ([README](../README.md#on-a-pc)): every
+command of the Frame's is sent there over ssh, and two are the PC's
+own, `cjf ssh` and `cjf krdpd`. The PC runs Plasma 6 on Wayland;
+`cjf krdpd` builds on any distribution.
 
-If a PC command ever comes, it is a second package in this repository,
-`curiousj-framekit-pc`, installed with `uv tool install
-"git+https://github.com/curiousjtuber/curiousj-framekit#subdirectory=pc"`;
-today there is none ([the plan](../docs/reorg/plan.md), Q9).
-
-## `krdpserver-embed-cursor/`
+## `cjf krdpd`: krdpserver-embed-cursor
 
 krdpserver, KDE's RDP server, patched to paint the PC's pointer into
 the video for a viewer that asks, built from the krdp release that
@@ -42,9 +37,13 @@ and the certificate are shared, and each puts its own RDP Server icon
 in the tray.
 
 ```bash
-pc/krdpserver-embed-cursor/krdp-embed-cursor.sh install
+cjf krdpd install
 ```
 
+(`cjf krdpd` runs the kit's script,
+`src/curiousj_framekit/data/krdpserver-embed-cursor/krdp-embed-cursor.sh`,
+with what follows it; under `cjf --check` only `status` and a bare
+`firewall` run.) It
 downloads the krdp release `krdpserver --version` reports, checks its
 signature against the Plasma release keys (fetching a missing one by
 fingerprint), applies the two patches (`krdp-pointer-cache-check.patch`,
@@ -107,18 +106,54 @@ package, `krdpserver-embed-cursor` beside `krdp`, pinned to krdp's
 version; if it is still installed, the user unit overrides its unit of
 the same name, and `sudo pacman -R krdpserver-embed-cursor` retires it.
 
-## Commands the Frame's docs assume on the PC
+## `cjf ssh`: a shell on the Frame, its windows on the PC
+
+```bash
+cjf ssh
+```
+
+opens a shell on the Frame under waypipe, so an app started from it
+shows its window on the PC's Wayland desktop, X11 apps included when
+the Frame has xwayland-satellite. It is this line, put together from
+what both ends have, asked with one short ssh at each run:
+
+```bash
+waypipe --xwls --remote-bin 'env PATH="$HOME/.local/bin:$PATH" "$HOME/.local/bin/waypipe"' ssh -t steamos@frame.local
+```
+
+- **It needs** waypipe on the PC, and on the Frame `cjf install
+  waypipe` and, for X11 apps, `cjf install xwayland-satellite` (both
+  run from the PC). Without waypipe at either end it is a plain ssh,
+  with a note of what is missing; `--plain` asks for that.
+- **The shell** is the Frame's login shell, bash. Another goes in the
+  PC's `~/.config/curiousj-framekit/config.toml`:
+
+  ```toml
+  [frame]
+  shell = "/home/linuxbrew/.linuxbrew/bin/zsh"
+  ```
+
+- **One command** instead of a shell: `cjf ssh shell COMMAND`.
+- **`cjf ssh setup`** is the first run: an ssh key when `~/.ssh` has
+  none, `ssh-copy-id` to the Frame (which needs a password, `passwd`,
+  and sshd, `sudo systemctl enable --now sshd`), and the kit's
+  installer on a Frame without the kit, each asked first.
+- **`cjf ssh status`** says which Frame, whether the key gets in, and
+  whether the kit, waypipe and xwayland-satellite are there.
+
+## Other commands the Frame's docs assume on the PC
 
 - **BSManager in a window on the PC**, through waypipe (the Frame needs
   `cjf install waypipe`, `cjf install fuse2` and BSManager, by
   [its own installer](../docs/simple-installs.md#bsmanager)):
 
   ```bash
-  waypipe --remote-bin /home/steamos/.local/bin/waypipe ssh steamos@frame.local bsmanager
+  cjf ssh shell bsmanager
   ```
 
-- **The Frame's desktop on the PC**: `cjf rdp start` on the Frame, then
-  KRDC to `frame.local:3391`; see [docs/apps.md](../docs/apps.md).
+- **The Frame's desktop on the PC**: `cjf rdp start`, at the PC or on
+  the Frame, then KRDC to `frame.local:3391`; see
+  [docs/apps.md](../docs/apps.md).
 - **The PC's mouse and keyboard on the Frame's desktop** (Desktop
   Mode, or Frametop's): Deskflow's
   server on the PC (it needs the InputCapture portal, which Plasma 6.7

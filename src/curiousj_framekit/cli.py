@@ -19,6 +19,17 @@
     pkg           build or relocate a package under ~/.local (pacman-home is its pacman)
     after-update  what to re-check after a SteamOS update, as one command
 
+On a PC each of those runs on the Frame, over ssh, and two more run on
+the PC itself:
+
+    ssh           a shell on the Frame under waypipe, the ssh key, what the Frame has
+    krdpd         the PC's own krdpserver, with its pointer in the video
+
+The Frame is steamos@frame.local, or $CJF_FRAME, or `host` under
+[frame] in ~/.config/curiousj-framekit/config.toml; a terminal gets a
+pty there, so piped output has CRs (</dev/null for none), and --help
+is answered by the PC.
+
 Run bare, on a terminal, it lists the commands and runs the one picked
 (fzf when installed, else a numbered menu). A command with actions of
 its own (vr, controllers, cursor, rdp, panel, pkg) opens a second menu of
@@ -39,15 +50,41 @@ import sys
 
 import click
 
-from . import cmdline, pick
+from . import cmdline, pick, remote, where
 from .cmdline import Entry, Options
 from .frame import after_update, controllers, cursor, panel, pkg, rdp, vr, wifi
 from .install import commands, init, status, update
+from .pc import krdpd, ssh
 
 PROG = "cjf"
 
 
-@click.group(cls=cmdline.Group, help=__doc__, invoke_without_command=True)
+def asks_help(args: list[str]) -> bool:
+    """Whether args ask for the command's help: -h or --help before any
+    `--`, after which they are an app's own."""
+    for arg in args:
+        if arg == "--":
+            return False
+        if arg in ("-h", "--help"):
+            return True
+    return False
+
+
+class Root(cmdline.Group):
+    """The command line's first word, which on a PC is a command to run
+    on the Frame unless it is one of the PC's own."""
+
+    def resolve_command(self, ctx, args):
+        name, cmd, rest = super().resolve_command(ctx, args)
+        # Completion (resilient parsing) walks the real commands, and
+        # the help is the same text here, with no Frame to reach.
+        if (cmd is not None and not cmd.pc and not ctx.resilient_parsing
+                and not asks_help(rest) and where.is_pc()):
+            cmd = remote.Forward(name)
+        return name, cmd, rest
+
+
+@click.group(cls=Root, help=__doc__, invoke_without_command=True)
 @click.option("-v", "--verbose", count=True, help="Log each command run; -vv for more.")
 @click.option("--yes", is_flag=True, help="Answer yes to every question.")
 @click.option("--check", is_flag=True, help="Report what would change; change nothing.")
@@ -78,8 +115,10 @@ def entries(cmd: click.Command) -> list[Entry] | None:
     required arguments in the label, or a command's own actions (vr,
     controllers); None for a command that runs as it is."""
     if isinstance(cmd, click.Group):
+        # The PC's own commands are offered only where they run.
+        here = where.is_pc()
         return [Entry(" ".join([name, *required(sub)]), (name,), sub.get_short_help_str(60))
-                for name, sub in sorted(cmd.commands.items())]
+                for name, sub in sorted(cmd.commands.items()) if here or not sub.pc]
     return getattr(cmd, "menu", None)
 
 
@@ -148,8 +187,8 @@ def run_argv(ctx: click.Context, argv: list[str]) -> int:
     if argv == ["--help"]:
         click.echo(ctx.get_help())
         return 0
-    cmd = cli.commands[argv[0]]
-    with cmd.make_context(argv[0], argv[1:], parent=ctx) as sub:
+    name, cmd, rest = cli.resolve_command(ctx, argv)
+    with cmd.make_context(name, rest, parent=ctx) as sub:
         rv = cmd.invoke(sub)
     return rv if isinstance(rv, int) else 0
 
@@ -169,6 +208,8 @@ cli.add_command(rdp.rdp)
 cli.add_command(panel.panel)
 cli.add_command(pkg.pkg)
 cli.add_command(after_update.after_update)
+cli.add_command(ssh.ssh)
+cli.add_command(krdpd.krdpd)
 
 
 def main(argv: list[str] | None = None) -> int:

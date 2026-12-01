@@ -1,0 +1,280 @@
+import contextlib
+import io
+import tempfile
+import unittest
+from pathlib import Path
+from unittest import mock
+
+from curiousj_framekit import cli, cmdline, where
+from curiousj_framekit.cmdline import Options
+from curiousj_framekit.pc import krdpd, ssh
+
+DEST = "steamos@frame.local"
+REMOTE_BIN = 'env PATH="$HOME/.local/bin:$PATH" "$HOME/.local/bin/waypipe"'
+BATCH = ["ssh", "-o", "BatchMode=yes", "-o", "ConnectTimeout=5", DEST]
+ALL = {"cjf", "waypipe", "xwayland-satellite"}
+
+
+class Argv(unittest.TestCase):
+    def test_waypipe(self):
+        self.assertEqual(ssh.waypipe_argv(DEST, None, True, True),
+                         ["waypipe", "--xwls", "--remote-bin", REMOTE_BIN, "ssh", "-t", DEST])
+        self.assertEqual(ssh.waypipe_argv(DEST, "bsmanager --x 'a b'", False, False),
+                         ["waypipe", "--remote-bin", REMOTE_BIN, "ssh", DEST, "bsmanager --x 'a b'"])
+
+    def test_plain(self):
+        self.assertEqual(ssh.plain_argv(DEST, None, True), ["ssh", "-t", DEST])
+        self.assertEqual(ssh.plain_argv(DEST, "cjf status", False),
+                         ["ssh", DEST, 'export PATH="$HOME/.local/bin:$PATH"; cjf status'])
+
+
+class Probe(unittest.TestCase):
+    def test_what_the_frame_has(self):
+        with mock.patch.object(ssh.cmdline, "output", return_value="cjf\nwaypipe") as output:
+            self.assertEqual(ssh.probe(Options(), DEST), {"cjf", "waypipe"})
+        argv = output.call_args.args[1]
+        self.assertEqual(argv[:-1], BATCH)
+        self.assertTrue(argv[-1].endswith("; :"), argv[-1])
+        self.assertIn('[ -x "$HOME/.local/bin/$f" ]', argv[-1])
+
+    def test_words_of_a_noisy_rc_file_are_not_taken(self):
+        with mock.patch.object(ssh.cmdline, "output", return_value="welcome to cjf-land\nwaypipe"):
+            self.assertEqual(ssh.probe(Options(), DEST), {"waypipe"})
+
+    def test_no_answer(self):
+        with mock.patch.object(ssh.cmdline, "output", return_value=None):
+            self.assertIsNone(ssh.probe(Options(), DEST))
+        with mock.patch.object(ssh.cmdline, "output", return_value=""):
+            self.assertEqual(ssh.probe(Options(), DEST), set())
+
+
+class Session(unittest.TestCase):
+    def session(self, have, waypipe="/usr/bin/waypipe", display="wayland-1", plain=False, command=None):
+        err = io.StringIO()
+        with mock.patch.object(ssh.shutil, "which", return_value=waypipe), \
+             mock.patch.object(ssh.where, "wayland_display", return_value=display), \
+             mock.patch.object(ssh, "probe", return_value=have) as probe, \
+             contextlib.redirect_stderr(err):
+            argv = ssh.session_argv(Options(), DEST, command, plain, True)
+        return argv, err.getvalue(), probe
+
+    def test_both_ends_have_it(self):
+        argv, err, _ = self.session(ALL)
+        self.assertEqual(argv, ["waypipe", "--xwls", "--remote-bin", REMOTE_BIN, "ssh", "-t", DEST])
+        self.assertEqual(err, "")
+
+    def test_x11_apps_need_xwayland_satellite_on_the_frame(self):
+        argv, err, _ = self.session({"cjf", "waypipe"})
+        self.assertEqual(argv[:2], ["waypipe", "--remote-bin"])
+        self.assertIn("cjf install xwayland-satellite", err)
+
+    def test_what_is_missing_is_said_and_ssh_is_plain(self):
+        for kw, said in (({"have": {"cjf"}}, "cjf install waypipe"),
+                         ({"have": None}, "cjf ssh setup"),
+                         ({"have": ALL, "waypipe": None}, "no waypipe on this PC"),
+                         ({"have": ALL, "display": None}, "no Wayland display here")):
+            argv, err, _ = self.session(**kw)
+            self.assertEqual(argv, ["ssh", "-t", DEST], kw)
+            self.assertIn(said, err)
+
+    def test_plain_asks_the_frame_nothing(self):
+        argv, err, probe = self.session(ALL, plain=True, command="htop")
+        self.assertEqual(argv, ["ssh", "-t", DEST, 'export PATH="$HOME/.local/bin:$PATH"; htop'])
+        self.assertEqual(err, "")
+        probe.assert_not_called()
+
+
+class Commands(unittest.TestCase):
+    def run_cjf(self, argv, tty=False):
+        """cjf on a PC with every ssh mocked: status, what ran, output."""
+        out = io.StringIO()
+        ran = []
+
+        def run(opts, argv, **kw):
+            ran.append(argv)
+            return mock.Mock(returncode=self.status)
+        with mock.patch.object(where, "is_pc", return_value=True), \
+             mock.patch.object(where, "require_pc"), \
+             mock.patch.object(ssh.cmdline, "run", side_effect=run), \
+             mock.patch.object(ssh.remote, "destination", return_value=(DEST, "the default")), \
+             mock.patch("sys.stdin", mock.Mock(isatty=lambda: tty)), \
+             contextlib.redirect_stdout(out), contextlib.redirect_stderr(out):
+            code = cli.main(list(argv))
+        return code, ran, out.getvalue()
+
+    def setUp(self):
+        self.status = 0
+
+    def test_bare_is_the_shell_and_the_status_is_ssh_s(self):
+        self.status = 9
+        with mock.patch.object(ssh, "session_argv", return_value=["ssh", DEST]) as session, \
+             mock.patch.object(ssh, "frame_shell", return_value=None):
+            code, ran, _ = self.run_cjf(["ssh"])
+            self.assertEqual((code, ran), (9, [["ssh", DEST]]))
+            self.assertEqual(session.call_args.args[2:], (None, False, False))
+            self.run_cjf(["ssh", "--plain"])
+            self.assertEqual(session.call_args.args[2:], (None, True, False))
+            self.run_cjf(["ssh", "shell", "--plain"], tty=True)
+            self.assertEqual(session.call_args.args[2:], (None, True, True))
+
+    def test_a_command_goes_as_one_quoted_line(self):
+        with mock.patch.object(ssh, "session_argv", return_value=["ssh", DEST]) as session:
+            self.run_cjf(["ssh", "shell", "sh", "-c", "echo a b", "--plain"])
+        self.assertEqual(session.call_args.args[2:], ("sh -c 'echo a b' --plain", False, False))
+
+    def test_the_configured_shell_is_the_command_when_none_is_given(self):
+        with mock.patch.object(ssh, "session_argv", return_value=["ssh", DEST]) as session, \
+             mock.patch.object(ssh.kit_config, "get", return_value="/home/linuxbrew/.linuxbrew/bin/zsh"):
+            self.run_cjf(["ssh"])
+        self.assertEqual(session.call_args.args[2], "/home/linuxbrew/.linuxbrew/bin/zsh")
+        with mock.patch.object(ssh.kit_config, "get", return_value=7):
+            code, _, output = self.run_cjf(["ssh"])
+        self.assertEqual(code, 1)
+        self.assertIn("is not a command line", output)
+
+    def test_check_names_the_session_and_opens_none(self):
+        with mock.patch.object(ssh, "session_argv", return_value=["waypipe", "ssh", DEST]), \
+             mock.patch.object(ssh, "frame_shell", return_value=None):
+            code, ran, output = self.run_cjf(["--check", "ssh"])
+        self.assertEqual((code, ran), (0, []))
+        self.assertIn("would run", output)
+
+    def test_setup_with_everything_there_runs_nothing(self):
+        with mock.patch.object(ssh, "key_login", return_value=True), \
+             mock.patch.object(ssh, "probe", return_value=ALL):
+            code, ran, output = self.run_cjf(["ssh", "setup"])
+        self.assertEqual((code, ran), (0, []))
+        self.assertEqual(output.split(), f"ok the key gets in to {DEST} ok the kit on {DEST}".split())
+
+    def test_setup_makes_a_key_copies_it_and_installs_the_kit(self):
+        with mock.patch.object(ssh, "key_login", side_effect=[False, True]), \
+             mock.patch.object(ssh, "public_keys", return_value=[]), \
+             mock.patch.object(ssh, "probe", return_value={"waypipe"}):
+            code, ran, output = self.run_cjf(["--yes", "ssh", "setup"], tty=True)
+        self.assertEqual(code, 0, output)
+        self.assertEqual(ran, [["ssh-keygen", "-t", "ed25519"], ["ssh-copy-id", DEST],
+                               ["ssh", "-t", DEST, ssh.INSTALLER]])
+        self.assertIn("install.sh | sh", ssh.INSTALLER)
+
+    def test_setup_keeps_a_key_that_is_there(self):
+        with mock.patch.object(ssh, "key_login", side_effect=[False, True]), \
+             mock.patch.object(ssh, "public_keys", return_value=[Path.home() / ".ssh/id_ed25519.pub"]), \
+             mock.patch.object(ssh, "probe", return_value=ALL):
+            code, ran, output = self.run_cjf(["--yes", "ssh", "setup"])
+        self.assertEqual((code, ran), (0, [["ssh-copy-id", DEST]]))
+        self.assertIn("an ssh key, ~/.ssh/id_ed25519.pub", output)
+
+    def test_setup_under_check_runs_nothing(self):
+        with mock.patch.object(ssh, "key_login", return_value=False), \
+             mock.patch.object(ssh, "public_keys", return_value=[]), \
+             mock.patch.object(ssh, "probe") as probe:
+            code, ran, output = self.run_cjf(["--check", "ssh", "setup"])
+        self.assertEqual((code, ran), (0, []))
+        self.assertIn("would run      ssh-keygen -t ed25519", output)
+        self.assertIn(f"would run      ssh-copy-id {DEST}", output)
+        probe.assert_not_called()
+        with mock.patch.object(ssh, "key_login", return_value=True), \
+             mock.patch.object(ssh, "probe", return_value=set()):
+            code, ran, output = self.run_cjf(["--check", "ssh", "setup"])
+        self.assertEqual((code, ran), (0, []))
+        self.assertIn("install.sh | sh", output)
+
+    def test_setup_says_when_the_key_still_does_not_get_in(self):
+        with mock.patch.object(ssh, "key_login", return_value=False), \
+             mock.patch.object(ssh, "public_keys", return_value=[Path("/k.pub")]):
+            code, ran, output = self.run_cjf(["--yes", "ssh", "setup"])
+        self.assertEqual(code, 1)
+        self.assertIn(f"cjf: the key does not get in to {DEST}", output)
+
+    def test_status(self):
+        with mock.patch.object(ssh, "probe", return_value={"cjf", "waypipe"}), \
+             mock.patch.object(ssh.shutil, "which", return_value="/usr/bin/waypipe"), \
+             mock.patch.object(ssh.where, "wayland_display", return_value="wayland-1"):
+            code, _, output = self.run_cjf(["ssh", "status"])
+        self.assertEqual(code, 0)
+        lines = [" ".join(line.split()) for line in output.splitlines()]
+        self.assertEqual(lines, [
+            f"frame {DEST} (the default)",
+            "key login ok",
+            "kit cjf on the Frame",
+            "waypipe here /usr/bin/waypipe; on the Frame",
+            "x11 apps xwayland-satellite missing on the Frame (cjf install xwayland-satellite)"])
+        with mock.patch.object(ssh, "probe", return_value=None), \
+             mock.patch.object(ssh.shutil, "which", return_value=None):
+            code, _, output = self.run_cjf(["ssh", "status"])
+        self.assertEqual(code, 1)
+        self.assertIn("cjf ssh setup", output)
+
+    def test_public_keys(self):
+        with tempfile.TemporaryDirectory() as d:
+            self.assertEqual(ssh.public_keys(Path(d)), [])
+            (Path(d) / ".ssh").mkdir()
+            for name in ("id_rsa.pub", "id_ed25519.pub", "id_ed25519", "known_hosts"):
+                (Path(d) / ".ssh" / name).touch()
+            self.assertEqual([p.name for p in ssh.public_keys(Path(d))], ["id_ed25519.pub", "id_rsa.pub"])
+
+
+class OnTheFrame(unittest.TestCase):
+    def test_the_pcs_commands_refuse(self):
+        for argv, what in ((["ssh"], "ssh"), (["ssh", "status"], "ssh"), (["krdpd", "status"], "krdpd")):
+            err = io.StringIO()
+            with mock.patch.object(where, "is_frame", return_value=True), \
+                 mock.patch.object(where, "in_container", return_value=False), \
+                 mock.patch.object(cmdline, "run") as run, mock.patch.object(cmdline, "output") as output, \
+                 contextlib.redirect_stderr(err):
+                code = cli.main(argv)
+            self.assertEqual(code, 1)
+            self.assertEqual(err.getvalue(), f"cjf: {what} runs on a PC, not on the Frame\n")
+            run.assert_not_called()
+            output.assert_not_called()
+
+
+class Krdpd(unittest.TestCase):
+    def run_cjf(self, argv, status=0):
+        out = io.StringIO()
+        with mock.patch.object(where, "is_pc", return_value=True), \
+             mock.patch.object(where, "require_pc"), \
+             mock.patch.object(krdpd.cmdline, "run", return_value=mock.Mock(returncode=status)) as run, \
+             contextlib.redirect_stdout(out), contextlib.redirect_stderr(out):
+            code = cli.main(list(argv))
+        return code, run, out.getvalue()
+
+    def test_the_script_and_its_patches_ship_with_the_kit(self):
+        script = krdpd.script()
+        self.assertTrue(script.is_file(), script)
+        for patch in ("krdp-pointer-cache-check.patch", "krdp-embed-cursor.patch"):
+            self.assertTrue((script.parent / patch).is_file(), patch)
+            self.assertIn(patch, script.read_text())
+
+    def test_the_arguments_go_to_the_script_as_typed(self):
+        code, run, _ = self.run_cjf(["krdpd", "install", "--port", "3392", "--force"], status=4)
+        self.assertEqual(code, 4)
+        self.assertEqual(run.call_args.args[1],
+                         ["bash", str(krdpd.script()), "install", "--port", "3392", "--force"])
+        self.assertEqual(run.call_args.kwargs, {"check": False})
+
+    def test_check_runs_only_what_reads(self):
+        for argv in (["status"], ["firewall"]):
+            code, run, _ = self.run_cjf(["--check", "krdpd", *argv])
+            self.assertEqual(run.call_args.args[1][2:], argv)
+        for argv in (["install"], ["start"], ["stop"], ["uninstall"], ["firewall", "open"]):
+            code, run, output = self.run_cjf(["--check", "krdpd", *argv])
+            self.assertEqual(code, 0)
+            run.assert_not_called()
+            self.assertIn("would run", output)
+            self.assertIn(" ".join(argv), output)
+
+    def test_an_unknown_action_is_a_usage_error(self):
+        for argv in (["krdpd"], ["krdpd", "restart"]):
+            code, run, output = self.run_cjf(argv)
+            self.assertEqual(code, 2)
+            self.assertIn("krdpd takes one of: install, start, stop, firewall, status, uninstall", output)
+            run.assert_not_called()
+
+    def test_the_help_names_every_action(self):
+        code, run, output = self.run_cjf(["krdpd", "--help"])
+        self.assertEqual(code, 0)
+        for action in krdpd.ACTIONS:
+            self.assertRegex(output, rf"\n    cjf krdpd {action}\b")
+            self.assertRegex(krdpd.script().read_text(), rf"\n  {action}\) do_{action} ;;")
+        self.assertEqual(sorted(e.label for e in krdpd.MENU), sorted(krdpd.ACTIONS))

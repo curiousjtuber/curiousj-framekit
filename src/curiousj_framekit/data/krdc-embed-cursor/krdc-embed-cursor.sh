@@ -11,7 +11,7 @@
 # KRdp sends a viewer the pointer's shape to draw at its own pointer, so
 # a viewer that only watches never sees where the host's mouse is. With
 # the option on, KRDC advertises no pointer cache, and a KRdp built with
-# pc/krdpserver-embed-cursor paints its own pointer into the video for
+# the PC's script (`cjf krdpd`) paints its own pointer into the video for
 # that connection. Off, the client is upstream's exactly.
 #
 # The build lives in ~/.local/lib/krdc-embed-cursor, a prefix of its
