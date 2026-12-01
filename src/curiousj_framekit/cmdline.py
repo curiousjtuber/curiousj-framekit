@@ -78,10 +78,14 @@ class _HandLaidHelp:
     context_settings = {"help_option_names": ["-h", "--help"]}
 
     menu: list[Entry] | None
+    # A command of the PC's own (`pc=True`): run there, where every
+    # other command is sent to the Frame.
+    pc: bool
 
     def __init__(self, *args, **kw):
         settings = dict(self.context_settings, **(kw.pop("context_settings", None) or {}))
         self.menu = kw.pop("menu", None)
+        self.pc = kw.pop("pc", False)
         super().__init__(*args, context_settings=settings, **kw)
 
     def format_help(self, ctx, formatter):
@@ -116,7 +120,8 @@ def run_main(command: click.Command, argv: list[str] | None, prog: str) -> int:
     except Error as e:
         print(f"{prog}: {e}", file=sys.stderr)
         return e.code
-    except Abort:
+    except (Abort, click.Abort):
+        # click's own is Ctrl-C, as when it ends an ssh to the Frame.
         return EXIT_ABORT
     return rv if isinstance(rv, int) else 0
 

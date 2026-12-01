@@ -41,8 +41,8 @@ Flatpak and its two patches left the kit on 2026-11-14.
 
 | Patch | Applied by | Kind | Upstream |
 |---|---|---|---|
-| `pc/krdpserver-embed-cursor/krdp-pointer-cache-check.patch` | the PC's `krdp-embed-cursor.sh`, on the host's Plasma release | ours, not upstream | being sent, see above |
-| `pc/krdpserver-embed-cursor/krdp-embed-cursor.patch` | the same script, after the check | ours, not upstream | to send next |
+| `krdpserver-embed-cursor/krdp-pointer-cache-check.patch` | the PC's `cjf krdpd install` (`krdp-embed-cursor.sh`), on the host's Plasma release | ours, not upstream | being sent, see above |
+| `krdpserver-embed-cursor/krdp-embed-cursor.patch` | the same script, after the check | ours, not upstream | to send next |
 | `pkgbuilds/krdpserver/krdp-ext-security.patch` | `krdpserver` package, krdp 6.4.5 | backport | one line of `f868133` (Plasma/6.8 as `31824f9`); in 6.8 |
 | `pkgbuilds/krdpserver/krdp-plasma-stream.patch` | `krdpserver` package | backport, rebased | `429f584c`, in 6.5 and later, with the server side upstream changed separately |
 

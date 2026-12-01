@@ -221,12 +221,13 @@ directory on `LD_LIBRARY_PATH`, which a line in
 ### `bsmanager`: its window on a PC
 
 ```bash
-waypipe --remote-bin /home/steamos/.local/bin/waypipe ssh steamos@frame.local bsmanager
+cjf ssh shell bsmanager
 ```
 
 Run on the PC, that shows the Frame's BSManager in a window on the
 PC's Wayland desktop, through waypipe: `bsmanager [--no-gpu]` is the
-kit's command on the Frame, run inside a `waypipe ssh` session.
+kit's command on the Frame, run inside a `waypipe ssh` session, which
+`cjf ssh` on the PC opens ([the PC side](../pc/README.md)).
 
 - **It needs** `cjf install waypipe` and `cjf install fuse2` on the
   Frame, and waypipe on the PC. It runs the AppImage with the fuse2

@@ -61,9 +61,9 @@ a segmentation fault, most easily in a `cjf panel`, because the RDP
 backend set the clipboard from its own thread. `cjf installed` shows pacman-home's version
 and says outdated once the PKGBUILD's moves on (a new release, or a
 `pkgrel` bump for a changed patch); `cjf update` rebuilds it then; `cjf uninstall krdc` is `pacman-home -R krdc`, and leaves the
-flatpak, if any, as the menu's KRDC again. On the PC, where cjf does
-not run, the script does the same build from the checkout, on any
-distribution with KDE Frameworks 6 and FreeRDP 3:
+flatpak, if any, as the menu's KRDC again. On the PC, where `cjf
+install` is sent on to the Frame, the script does the same build from
+the checkout, on any distribution with KDE Frameworks 6 and FreeRDP 3:
 
 ```bash
 src/curiousj_framekit/data/krdc-embed-cursor/krdc-embed-cursor.sh install

@@ -55,6 +55,8 @@ release, run it once, then update.
 | `cjf rdp start\|stop\|status\|log\|password\|gui` | KRdp's server for a Plasma desktop on the Frame, for KRDC, Remmina or Windows Remote Desktop ([docs/apps.md](docs/apps.md)) |
 | `cjf pkg build\|homeify\|outdated` | packages built for `~/.local` from the kit's PKGBUILDs; `pacman-home` is their pacman ([docs/packages.md](docs/packages.md)) |
 | `cjf after-update` | what to re-check after a SteamOS update, as one command, each check ending in ok or in the command that fixes it |
+| `cjf ssh [shell [COMMAND...]]\|setup\|status` | on a PC: a shell on the Frame, or one command there, under waypipe, so its windows open on the PC (`cjf ssh shell bsmanager`); `setup` makes the ssh key, copies it to the Frame and installs the kit there when it is missing; `status` says what the Frame has |
+| `cjf krdpd install\|start\|stop\|firewall\|status\|uninstall` | on a PC: the PC's own krdpserver with its pointer in the video, a second server on port 3390 ([pc/README.md](pc/README.md)) |
 | `pacman-home` | pacman for the packages under `~/.local`: `-Q`, `-U`, `-R`, `check`, `outdated`, `relocate`, `keyring` |
 | `beat-saber-recent` | the songs Beat Saber played in its recent launches; `--install-hook` sets the launch options that record every launch |
 | `bsmanager` | BSManager on the Frame in a window on a Linux PC, through waypipe |
@@ -63,6 +65,34 @@ The global options go first: `cjf --check install emacs` says what
 would happen and changes nothing; `cjf --yes install emacs` asks
 nothing; `-v` logs each command run. Every change to a file is shown as
 a diff and asked about, and the file is backed up with a timestamp.
+
+## On a PC
+
+The same `cjf`, installed on a Linux PC (`uv tool install
+git+https://github.com/curiousjtuber/curiousj-framekit`; it needs no
+`cjf init` there), runs every command above on the Frame, over ssh:
+`cjf status` at the PC is the Frame's. `cjf ssh` and `cjf krdpd` are
+the PC's own and run there. It reads `/etc/os-release` at each start
+to tell which it is on.
+
+- **Which Frame:** `steamos@frame.local`, or `$CJF_FRAME`, or `host`
+  under `[frame]` in `~/.config/curiousj-framekit/config.toml` on the
+  PC. A port, a key or a jump host goes in `~/.ssh/config` under that
+  name. `cjf ssh setup` makes the key login, and installs the kit on a
+  Frame that has none.
+- **A terminal gets a pty on the Frame**, also when the output is
+  piped, so the questions, the pickers and sudo work as they do there.
+  Piped output then has a CR before each newline, and the Frame's
+  stderr arrives on stdout; `cjf installed </dev/null | grep krdc` is
+  the plain run for a script, in which questions take their default.
+- **`--help` is answered by the PC**, with no Frame to reach. An older
+  kit on the Frame that lacks a command says so itself.
+- **A window needs `cjf ssh`:** `cjf rdp gui` sent over has no display,
+  `cjf ssh shell cjf rdp gui` has the PC's.
+- `bsmanager`, `beat-saber-recent` and `pacman-home` are commands of
+  their own and run on the Frame only: `cjf ssh shell bsmanager`.
+- A distrobox, on either machine, is refused as before: it can't tell
+  whose host it is on.
 
 ## The catalog
 
@@ -96,7 +126,9 @@ by their own installers.
 |---|---|
 | `src/curiousj_framekit/` | the package: `frame/` (the Frame's own: cursor, wifi, vr, controllers, rdp, panel, pkg, after-update), `install/` (the catalog and its kinds, init, status), `beatsaber/`, `shell/` (init.sh and the shims), `data/` (the KRdp manifest and patches, the KRDC build script and patch, the RDP GUI) |
 | `src/curiousj_framekit/data/pkgbuilds/` | the kit's PKGBUILDs, built for `~/.local` in `~/.cache/curiousj-framekit/build/`: emacs, krdc, fuse2, krdpserver, gamescope-panel, wayvr, xwayland-satellite |
-| `pc/` | the PC side: krdpserver patched to paint the PC's pointer into the video for a viewer that asks, built by script, and what the Frame's docs assume there ([pc/README.md](pc/README.md)) |
+| `src/curiousj_framekit/pc/`, `remote.py` | the PC's own commands (`ssh`, `krdpd`), and the ssh that carries every other command to the Frame |
+| `src/curiousj_framekit/data/krdpserver-embed-cursor/` | the PC's krdpserver, patched to paint the PC's pointer into the video for a viewer that asks: the script `cjf krdpd` runs and its two patches |
+| `pc/` | [pc/README.md](pc/README.md): what a PC does for the Frame, and `cjf krdpd` at length |
 | `src/curiousj_framekit/data/krdc-embed-cursor/` | KRDC with the option that asks for it: the patch, which the Frame's PKGBUILD applies too, and the script that builds it on the PC ([docs/krdc-embed-cursor.md](docs/krdc-embed-cursor.md)) |
 | `docs/` | [install.md](docs/install.md), [simple-installs.md](docs/simple-installs.md), [apps.md](docs/apps.md), [tailscale.md](docs/tailscale.md), [shell-init.md](docs/shell-init.md), [cursor.md](docs/cursor.md), [packages.md](docs/packages.md), [krdc-embed-cursor.md](docs/krdc-embed-cursor.md), [panel.md](docs/panel.md), [patches.md](docs/patches.md) (every patch the kit carries and where it stands upstream), [TRUST.md](docs/TRUST.md); and the memos: [the desktop cursor on 0.5.6](docs/desktop-cursor.md), [packages under ~/.local](docs/home-packages.md), [paru](docs/paru.md), [the proximity sensor](docs/proximity-sensor.md), [the screen reader](docs/orca-screen-reader.md), [Arch distrobox images](docs/arch-distrobox-images.md); `notes/` has the AA calibration data |
 | `docs/reorg/` | the reorganization from `steam-frame-utils`, closed 2026-11-01: [plan.md](docs/reorg/plan.md) (its decisions), [steps.md](docs/reorg/steps.md) (its stages), [scenarios.md](docs/reorg/scenarios.md) (the usage it aimed at) |

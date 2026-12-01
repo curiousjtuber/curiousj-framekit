@@ -91,9 +91,27 @@ class Requirements(unittest.TestCase):
 
     def test_require_pc(self):
         with unittest.mock.patch.object(where, "os_release", return_value=FRAME), \
-             unittest.mock.patch.dict("os.environ", {}, clear=False):
-            with self.assertRaises(cmdline.Error):
-                where.require_pc()
+             unittest.mock.patch.object(where, "in_container", return_value=False):
+            with self.assertRaises(cmdline.Error) as cm:
+                where.require_pc("ssh")
+            self.assertEqual(str(cm.exception), "ssh runs on a PC, not on the Frame")
+        with unittest.mock.patch.object(where, "os_release", return_value=CACHY), \
+             unittest.mock.patch.object(where, "in_container", return_value=False):
+            where.require_pc("ssh")
+
+    def test_require_pc_refuses_a_box(self):
+        with unittest.mock.patch.object(where, "os_release", return_value=CACHY), \
+             unittest.mock.patch.object(where, "in_container", return_value=True):
+            with self.assertRaises(cmdline.Error) as cm:
+                where.require_pc("ssh")
+            self.assertEqual(str(cm.exception), "ssh runs on a PC's host, not in a container")
+
+    def test_a_pc_is_neither_the_frame_nor_a_box(self):
+        with unittest.mock.patch.object(where, "CONTAINER_MARK", NOWHERE):
+            self.assertTrue(where.is_pc(CACHY, {}))
+            self.assertFalse(where.is_pc(FRAME, {}))
+            self.assertFalse(where.is_pc(CACHY, {"CONTAINER_ID": "arch"}))
+            self.assertFalse(where.is_pc(CACHY, {"CJF_ASSUME_FRAME": "1"}))
 
 
 import unittest.mock  # noqa: E402  (used above through unittest.mock)

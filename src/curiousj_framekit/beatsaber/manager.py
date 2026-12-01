@@ -7,7 +7,7 @@ Steam instead.
 
 From the PC, the session and the command in one line:
 
-    waypipe --remote-bin /home/steamos/.local/bin/waypipe ssh steamos@frame.local bsmanager
+    cjf ssh shell bsmanager
 
 --no-gpu turns off BSManager's GPU rendering, for a blank or crashing
 window; pass waypipe -n on the PC as well, so the window travels as
@@ -77,8 +77,7 @@ def cli(opts: Options, no_gpu: bool, args: tuple[str, ...]) -> int:
     where.require_host("bsmanager")
     if not os.environ.get("WAYLAND_DISPLAY"):
         raise cmdline.Error("WAYLAND_DISPLAY is not set; run it in a waypipe ssh session from "
-                            "the PC: waypipe --remote-bin /home/steamos/.local/bin/waypipe "
-                            "ssh steamos@frame.local bsmanager")
+                            "the PC: cjf ssh shell bsmanager")
     from ..install import catalog
     if not os.access(APPIMAGE, os.X_OK):
         raise cmdline.Error(f"bsmanager needs BSManager's AppImage, {APPIMAGE}; its installer's "

@@ -70,7 +70,7 @@
 # `firewall close` removes it when wanted. When sudo can't ask for a
 # password, the script prints the command instead of running it.
 #
-# Usage: krdp-embed-cursor.sh COMMAND [options]
+# Usage: cjf krdpd COMMAND [options]
 #   install [--port N] [--version V] [--prefix DIR] [--force]
 #           [--embed-all] [--no-verify] [--no-enable]
 #                 build krdp with the patch, install under --prefix
@@ -563,7 +563,7 @@ do_install() {
 
   mkdir -p "$unit_dir"
   cat > "$unit" <<UNIT
-# Written by curiousj-framekit's pc/krdpserver-embed-cursor script;
+# Written by curiousj-framekit's krdp-embed-cursor.sh (cjf krdpd);
 # install again rewrites this file (--port for another port). The
 # second KRDP server, beside the distribution's on 3389; --plasma since
 # a headset can't answer the desktop portal's prompt on the PC's screen.

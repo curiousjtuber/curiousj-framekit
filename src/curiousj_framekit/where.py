@@ -5,7 +5,8 @@ in which desktop, and with which Wayland display.
 The Frame is detected positively, from /etc/os-release: SteamOS with
 VARIANT_ID "vr" (the Deck's is "steamdeck"). Everything else is a PC.
 CJF_ASSUME_FRAME=1 says "treat this machine as the Frame" for a build
-that runs somewhere else, such as a CI runner.
+that runs somewhere else, such as a CI runner. That is one small file
+read at each start, so the answer is not kept anywhere.
 
 The desktops both run inside Game Mode's gamescope with a runtime dir
 of their own under /run/user/UID: nested_plasma for SteamOS's stock
@@ -110,6 +111,17 @@ def require_host(what: str = "this command") -> None:
         raise Error(f"{what} runs on the Frame; this is {describe()}")
 
 
+def is_pc(info: dict[str, str] | None = None,
+          env: os._Environ | dict = os.environ) -> bool:
+    """A PC's own host: where cjf sends the Frame's commands over ssh
+    and runs the PC's own. Not a container, which can't tell whose host
+    it is on (see describe) and keeps the refusal that says so."""
+    return not in_container(env) and not is_frame(info, env)
+
+
 def require_pc(what: str = "this command") -> None:
+    """Raise Error unless this is a PC's own host."""
+    if in_container():
+        raise Error(f"{what} runs on a PC's host, not in a container")
     if is_frame():
         raise Error(f"{what} runs on a PC, not on the Frame")
