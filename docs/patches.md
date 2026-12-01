@@ -25,8 +25,9 @@ In the order they depend on each other. One has been through already:
 KPipeWire's cursor bitmap size, sent as
 [!285](https://invent.kde.org/plasma/kpipewire/-/merge_requests/285)
 and merged 2026-10-13 as `d5dbf359`: in 6.8.1, 6.7.6 and 6.6.7, the
-last being what the `krdpserver` package builds, so the kit no longer
-carries the patch.
+last being what the `krdpserver` package builds on a host with Qt
+6.10, so only its build for an older Qt, krdp 6.4.5, still carries
+the patch.
 
 | Patch | To | State |
 |---|---|---|
@@ -37,8 +38,7 @@ carries the patch.
 
 ## Every patch
 
-Paths are under `src/curiousj_framekit/data/` unless they start with
-`pc/`. A patch named twice is one file and a symlink to it. The `krdp`
+Paths are under `src/curiousj_framekit/data/`. A patch named twice is one file and a symlink to it. The `krdp`
 Flatpak and its two patches left the kit on 2026-11-14.
 
 ### KRdp (the RDP server)
@@ -49,6 +49,15 @@ Flatpak and its two patches left the kit on 2026-11-14.
 | `krdpserver-embed-cursor/krdp-embed-cursor.patch` | the same script, after the check | ours, not upstream | to send next |
 | `pkgbuilds/krdpserver/krdp-ext-security.patch` | `krdpserver` package, krdp 6.6.7 | backport | one line of `f868133` (Plasma/6.8 as `31824f9`); in 6.8 |
 | `pkgbuilds/krdpserver/krdp-plasma-stream.patch` | `krdpserver` package | backport, rebased | `429f584c`, not in the 6.6 releases, with the server side upstream changed separately |
+| `pkgbuilds/krdpserver-6.4/krdp-ext-security.patch` | `krdpserver` package on a host with Qt before 6.10 (SteamOS stable), krdp 6.4.5 | backport | the same line, as it applies to 6.4.5 |
+| `pkgbuilds/krdpserver-6.4/krdp-plasma-stream.patch` | the same | backport, rebased | `429f584c`, as it applies to 6.4.5 |
+
+### KPipeWire
+
+| Patch | Applied by | Kind | Upstream |
+|---|---|---|---|
+| `pkgbuilds/krdpserver-6.4/kpipewire-cursor-bitmap-size.patch` | the same, kpipewire 6.4.5 | ours, upstream since | sent as [!285](https://invent.kde.org/plasma/kpipewire/-/merge_requests/285), merged 2026-10-13 as `d5dbf359` and picked to the stable branches: in 6.8.1, 6.7.6 and 6.6.7. 6.4 gets no more releases, so the package keeps it |
+| `pkgbuilds/krdpserver-6.4/kpipewire-ffmpeg-profiles.patch` | the same, kpipewire 6.4.5 | ours, upstream since | 6.5 builds with ffmpeg 8 through fallback defines; this is the rename alone |
 
 ### KRDC (the RDP and VNC client)
 

@@ -26,7 +26,40 @@ is installed and `/usr/lib/libfuse.so.2` is missing, so any other
 AppImage runs from a terminal as it is; one started from a menu entry
 still needs the `env` prefix BSManager's has. The header of each
 PKGBUILD says
-what it leaves out and why. By hand, from a checkout:
+what it leaves out and why.
+
+### A build for each host
+
+SteamOS stable and the beta differ in what they can build, and one
+package depends on it: krdp 6.6.7 asks for Qt 6.10, which stable has
+not got. So `krdpserver` has two PKGBUILDs, `krdpserver/` (6.6.7) and
+`krdpserver-6.4/` (6.4.5), and the catalog says when the second
+applies, as a dependency asked of the host's own packages:
+
+```toml
+[[item.krdpserver.variant]]
+when = "qt6-base<6.10"
+pkgbuild = "krdpserver-6.4"
+host = "a host with Qt before 6.10 (SteamOS stable)"
+```
+
+- **`cjf install krdpserver`** builds the one for this host, and names
+  it. The question is what the build needs, not which channel the
+  Frame follows, so a beta that becomes stable changes no answer.
+- **`cjf installed` and `cjf outdated`** show the package as outdated
+  when the other host's build is installed, as after leaving the
+  beta, and say which build it is; `cjf update` builds this host's,
+  a downgrade included.
+- **Both are the package `krdpserver`,** so one replaces the other,
+  and their versions must differ: that is what tells them apart.
+- **By name,** `cjf pkg build krdpserver-6.4` builds that directory
+  whatever the host.
+
+The other packages have one PKGBUILD for both: krdc keeps
+extra-cmake-modules 6.20.0, the last that takes stable's CMake 3.29,
+and gamescope-panel is 3.17.0 on both.
+
+By hand, from a checkout:
 
 ```bash
 cd ~/curiousj-framekit/src/curiousj_framekit/data/pkgbuilds/emacs && makepkg -f

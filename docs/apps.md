@@ -145,19 +145,25 @@ rest; nothing starts by itself.
   after the window closes. It is GTK 4 and libadwaita through Python,
   all in SteamOS's image; run it on the host, from either desktop.
 
-The package is krdp 6.6.7, built on the Frame against the host's own
-FreeRDP, Frameworks and Qt in a few minutes, under
-`~/.local/lib/krdpserver`. Its PKGBUILD
-(`src/curiousj_framekit/data/pkgbuilds/krdpserver/`) says why that
-release, the last of the Plasma the SteamOS beta runs, and what it
-carries: a kpipewire of its own, 6.6.7 for its cursor fix, qtkeychain,
-and two patches to krdp ([patches.md](patches.md)).
+The package is built on the Frame against the host's own FreeRDP,
+Frameworks and Qt in a few minutes, under `~/.local/lib/krdpserver`,
+and which krdp it is depends on the host's Qt
+([packages.md](packages.md#a-build-for-each-host)):
 
-- **SteamOS beta only.** 6.6.7 needs Qt 6.10 and Frameworks 6.22,
-  which 0.5.11 beta has.
-- **TLS, not NLA.** 6.6.7 offers clients TLS security and checks the
-  name and password itself once they connect; NLA comes back with
-  krdp 6.8.
+- **Qt 6.10 or later, the SteamOS beta: krdp 6.6.7.** Its PKGBUILD
+  (`src/curiousj_framekit/data/pkgbuilds/krdpserver/`) says why that
+  release, the last of the Plasma the beta runs, and what it carries:
+  a kpipewire of its own, 6.6.7 for its cursor fix, qtkeychain, and
+  two patches to krdp ([patches.md](patches.md)). 6.6.7 offers clients
+  TLS security, not NLA, and checks the name and password itself once
+  they connect; NLA comes back with krdp 6.8.
+- **Qt before 6.10, SteamOS stable: krdp 6.4.5**
+  (`pkgbuilds/krdpserver-6.4/`), the newest release that builds
+  there, with NLA, and with a kpipewire patched for the cursor and for
+  ffmpeg 8.
+- **After changing channel,** `cjf installed` shows the package as
+  outdated and says it is the other host's build; `cjf update`
+  builds this host's.
 
 - **No permission bypass.** It is unsandboxed, so KWin grants it the
   capture through the desktop file the package puts in

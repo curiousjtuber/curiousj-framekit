@@ -122,8 +122,9 @@ def check_packages(opts: Options, items: dict) -> list[str]:
             continue
         detail = "; ".join(f"{f}: {' '.join(libs)}" for f, libs in missing.items())
         item = next((it for it in items.values() if it.get("package") == name), None)
+        from ..install import variants
         fix = (f"cjf install {item.name}" if item and item.get("relocate")
-               else f"cjf pkg build {item['pkgbuild']}" if item else f"rebuild {name}")
+               else f"cjf pkg build {variants.build_for(item).pkgbuild}" if item else f"rebuild {name}")
         lines.append(f"{'rebuild':<14} {name}: not found: {detail}  ->  {fix}")
     return lines
 

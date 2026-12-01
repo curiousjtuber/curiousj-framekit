@@ -3,7 +3,8 @@
 # installs, what it needs, and what is checked (the trust columns, from
 # which TRUST.md is kept). Order here is the picker's order. What a
 # package manager or upstream's own instructions install is not here:
-# docs/simple-installs.md.
+# docs/simple-installs.md. An item whose build depends on the host has a
+# variant for the other host: install/variants.py.
 
 [item.cursor]
 kind = "config"
@@ -55,9 +56,17 @@ kind = "pacman-home"
 description = "KRdp's server, built here for ~/.local against the host's libraries (a few minutes; cjf rdp runs it)"
 package = "krdpserver"
 pkgbuild = "krdpserver"
+host = "a host with Qt 6.10 or later (the SteamOS beta)"
 menu_entry = "krdp"
 trust_root = "download.kde.org's release tarballs and qtkeychain's GitHub repository, your review of the PKGBUILD and the patches"
 trust_checks = "the BLAKE2 sums in the PKGBUILD, by makepkg; qtkeychain by the commit pinned there"
+
+# krdp 6.6.7 asks for Qt 6.10; a host without it builds 6.4.5, which
+# has NLA where 6.6.7 offers TLS alone (install/variants.py).
+[[item.krdpserver.variant]]
+when = "qt6-base<6.10"
+pkgbuild = "krdpserver-6.4"
+host = "a host with Qt before 6.10 (SteamOS stable)"
 
 [item.gamescope-panel]
 kind = "pacman-home"

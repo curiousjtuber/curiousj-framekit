@@ -125,7 +125,7 @@ by their own installers.
 | Path | |
 |---|---|
 | `src/curiousj_framekit/` | the package: `frame/` (the Frame's own: cursor, wifi, vr, controllers, rdp, panel, pkg, after-update), `install/` (the catalog and its kinds, init, status), `beatsaber/`, `shell/` (init.sh and the shims), `data/` (the KRdp manifest and patches, the KRDC build script and patch, the RDP GUI) |
-| `src/curiousj_framekit/data/pkgbuilds/` | the kit's PKGBUILDs, built for `~/.local` in `~/.cache/curiousj-framekit/build/`: emacs, krdc, fuse2, krdpserver, gamescope-panel, wayvr, xwayland-satellite |
+| `src/curiousj_framekit/data/pkgbuilds/` | the kit's PKGBUILDs, built for `~/.local` in `~/.cache/curiousj-framekit/build/`: emacs, krdc, fuse2, krdpserver (and krdpserver-6.4, its build for a host with Qt before 6.10: [docs/packages.md](docs/packages.md#a-build-for-each-host)), gamescope-panel, wayvr, xwayland-satellite |
 | `src/curiousj_framekit/pc/`, `remote.py` | the PC's own commands (`ssh`, `krdpd`), and the ssh that carries every other command to the Frame |
 | `src/curiousj_framekit/data/krdpserver-embed-cursor/` | the PC's krdpserver, patched to paint the PC's pointer into the video for a viewer that asks: the script `cjf krdpd` runs and its two patches |
 | `pc/` | [pc/README.md](pc/README.md): what a PC does for the Frame, and `cjf krdpd` at length |
