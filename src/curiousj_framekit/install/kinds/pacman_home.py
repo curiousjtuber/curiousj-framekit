@@ -2,7 +2,9 @@
 database, either relocated from Arch Linux ARM's binary package
 (waypipe) or built here with makepkg from the kit's own PKGBUILD
 (emacs, krdc, fuse2, krdpserver, gamescope-panel; data/pkgbuilds/NAME
-in the package, so every install has them). The work is
+in the package, so every install has them). An item can have a second
+PKGBUILD for a host the first does not build on (krdpserver: Qt before
+6.10), and variants.build_for says which is this host's. The work is
 frame/pkg.py's; this kind maps the catalog entry onto it. A build runs
 in ~/.cache/curiousj-framekit/build/NAME, a copy of the PKGBUILD's
 directory, not inside the package.
@@ -12,7 +14,10 @@ from the PKGBUILD's pkgver-pkgrel, which `installed` sees without the
 network; so is any package, built or relocated, with a program or
 library that the host can no longer load, which is what a SteamOS
 update that bumps a soname leaves (0.5.7: libxml2 under emacs), and
-`cjf update` builds it again. `outdated` asks Arch
+`cjf update` builds it again. An installed version that is the other
+host's build, as after the SteamOS update that brings Qt 6.10, is
+outdated the same way, and
+the detail says which build it is. `outdated` asks Arch
 Linux ARM, and the AUR for a package it lacks, as `pacman-home outdated` does: a relocated package is outdated
 when they have a newer one; a built one is behind when they have a
 newer one than the PKGBUILD, which is a bump here, not an install."""
@@ -29,6 +34,7 @@ from pathlib import Path
 from ... import cmdline
 from ...cmdline import Error, Options
 from ...frame import pkg, rdp
+from .. import variants
 from ..catalog import Check, Fresh, Item, State, Status
 from .base import Base, require_commands
 
@@ -81,15 +87,14 @@ class Kind(Base):
         if not have:
             return Status(State.MISSING)
         if item.get("pkgbuild"):
-            base = pkg.pkgbuilds_dir()
-            if (base / item["pkgbuild"] / "PKGBUILD").is_file():
-                try:
-                    _, ver, rel, _ = pkg.pkgbuild_info(base / item["pkgbuild"])
-                    want = f"{ver}-{rel}"
-                except Error:
-                    want = None
-                if want and want != have:
-                    return Status(State.OUTDATED, f"{have} installed, {want} in the PKGBUILD")
+            build = variants.build_for(item)
+            want = variants.version(build)
+            if want and want != have:
+                other = variants.other_build(item, have, build)
+                if other:
+                    return Status(State.OUTDATED, f"{have} installed, the build for {other.host}; "
+                                  f"this is {build.host}, which takes {want}")
+                return Status(State.OUTDATED, f"{have} installed, {want} in the PKGBUILD")
         broken = pkg.broken_libs(p, item["package"])
         if broken:
             libs = sorted({lib for _, lib in broken})
@@ -110,17 +115,21 @@ class Kind(Base):
             if pkg.vercmp(p, found[0], have.rsplit("-", 1)[0]) > 0:
                 return Check(Fresh.OUTDATED, have, found[0], found[1])
             return Check(Fresh.CURRENT, have, source=found[1])
-        _, ver, rel, _ = pkg.pkgbuild_info(pkg.pkgbuilds_dir() / item["pkgbuild"])
+        build = variants.build_for(item)
+        _, ver, rel, _ = pkg.pkgbuild_info(pkg.pkgbuilds_dir() / build.pkgbuild)
         behind = ""
         if found and pkg.vercmp(p, found[0], ver) > 0:
             snapshot = ", a git snapshot" if pkg.is_snapshot(found[0]) else ""
-            behind = f"the PKGBUILD has {ver}: bump data/pkgbuilds/{item['pkgbuild']}/PKGBUILD"
+            behind = f"the PKGBUILD has {ver}: bump data/pkgbuilds/{build.pkgbuild}/PKGBUILD"
         if status.state == State.OUTDATED:
             # What is here is what cjf update can do: a build of the
             # PKGBUILD as it is, which comes before the bump upstream
             # asks for. The same version again is a rebuild, for a
-            # library the host lost; its reason is the note.
-            note = status.detail if have == f"{ver}-{rel}" else ""
+            # library the host lost; its reason is the note. So is the
+            # reason for another host's build, which the two versions
+            # alone would show as a downgrade.
+            note = (status.detail if have == f"{ver}-{rel}" or variants.other_build(item, have, build)
+                    else "")
             if behind:
                 note += ("; " if note else "") + f"and {found[0]} is out ({found[1]}{snapshot}): " + behind
             return Check(Fresh.OUTDATED, have, f"{ver}-{rel}", "the kit's PKGBUILD", note)
@@ -161,7 +170,8 @@ class Kind(Base):
             pkg_install(pkg.relocate_pkg(p, found, allow=False))
             return True
 
-        directory = pkg.pkgbuilds_dir() / item["pkgbuild"]
+        build = variants.build_for(item)
+        directory = pkg.pkgbuilds_dir() / build.pkgbuild
         name, ver, rel, _ = pkg.pkgbuild_info(directory)
         want = f"{ver}-{rel}"
         if status.state == State.OK:
@@ -173,8 +183,9 @@ class Kind(Base):
             return False
         have = pkg.query_version(p, name)
         cmdline.say("would build" if opts.check else "build",
-                    f"{name} {want}{', replacing ' + have if have else ''} "
-                    f"(makepkg in {cmdline.tilde(pkg.build_dir() / item['pkgbuild'])}, pacman-home -U)")
+                    f"{name} {want}{', the build for ' + build.host if build.host else ''}"
+                    f"{', replacing ' + have if have else ''} "
+                    f"(makepkg in {cmdline.tilde(pkg.build_dir() / build.pkgbuild)}, pacman-home -U)")
         if opts.check:
             return True
         if not cmdline.confirm(opts, f"build {name}? (a few minutes)"):

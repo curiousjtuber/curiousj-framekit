@@ -50,7 +50,7 @@ The fix makes `vulkan_create_flat_texture` clear the texture on the
 GPU (`vkCmdClearColorImage`, which gamescope already loads for its
 ReShade path) instead of filling it from the buffer. The kit carried
 it as a patch to 3.16.30; upstream took it as `2fbaae9b`, and
-gamescope 3.17.0 has it. SteamOS still ships 3.16.30 (0.5.11 beta), so
+gamescope 3.17.0 has it. SteamOS still ships 3.16.30 (0.5.11), so
 the package builds 3.17.0 as it is.
 
 ## The package

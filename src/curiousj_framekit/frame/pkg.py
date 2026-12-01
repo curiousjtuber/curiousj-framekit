@@ -597,13 +597,15 @@ def vercmp(paths: Paths, a: str, b: str) -> int:
         return 0
 
 
-def pkgbuild_versions() -> dict[str, str]:
-    """pkgname -> pkgver for each of the kit's PKGBUILDs that reads."""
+def pkgbuild_versions(skip: set[str] = frozenset()) -> dict[str, str]:
+    """pkgname -> pkgver for each of the kit's PKGBUILDs that reads,
+    but for the directories in skip: a package with a build for each
+    host has two PKGBUILDs of the one name."""
     versions = {}
     directory = pkgbuilds_dir()
     if directory.is_dir():
         for d in sorted(directory.iterdir()):
-            if (d / "PKGBUILD").is_file():
+            if d.name not in skip and (d / "PKGBUILD").is_file():
                 try:
                     name, ver, _, _ = pkgbuild_info(d)
                     versions[name] = ver
@@ -636,7 +638,10 @@ def is_snapshot(version: str) -> bool:
 
 def outdated_cmd(paths: Paths) -> int:
     sync_alarm(paths)
-    pkgbuilds = pkgbuild_versions()
+    # The catalog says which PKGBUILD of two is this host's; imported
+    # here, since the catalog's kinds import this module.
+    from ..install import catalog, variants
+    pkgbuilds = pkgbuild_versions(variants.unchosen(catalog.load()))
     print(f"{'package':<14} {'installed':<12} {'pkgbuild':<12} upstream")
     for line in pacman(paths, paths.conf, "-Q", check=False).stdout.splitlines():
         parts = line.split()
