@@ -49,7 +49,7 @@ Flatpak and its two patches left the kit on 2026-11-14.
 | `krdpserver-embed-cursor/krdp-embed-cursor.patch` | the same script, after the check | ours, not upstream | to send next |
 | `pkgbuilds/krdpserver/krdp-ext-security.patch` | `krdpserver` package, krdp 6.6.7 | backport | one line of `f868133` (Plasma/6.8 as `31824f9`); in 6.8 |
 | `pkgbuilds/krdpserver/krdp-plasma-stream.patch` | `krdpserver` package | backport, rebased | `429f584c`, not in the 6.6 releases, with the server side upstream changed separately |
-| `pkgbuilds/krdpserver-6.4/krdp-ext-security.patch` | `krdpserver` package on a host with Qt before 6.10 (SteamOS stable), krdp 6.4.5 | backport | the same line, as it applies to 6.4.5 |
+| `pkgbuilds/krdpserver-6.4/krdp-ext-security.patch` | `krdpserver` package on a host with Qt before 6.10 (SteamOS 0.5.6 and earlier), krdp 6.4.5 | backport | the same line, as it applies to 6.4.5 |
 | `pkgbuilds/krdpserver-6.4/krdp-plasma-stream.patch` | the same | backport, rebased | `429f584c`, as it applies to 6.4.5 |
 
 ### KPipeWire

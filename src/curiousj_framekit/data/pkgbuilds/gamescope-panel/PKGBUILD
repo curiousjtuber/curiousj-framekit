@@ -7,7 +7,7 @@
 # starts, through an upload buffer of exactly 1920x1080x4 bytes, so
 # `gamescope --backend openvr -W 3840 -H 1080` aborts before it shows
 # anything (seen on SteamOS 0.5.8, gamescope 3.16.30, 2026-11-07, and
-# 0.5.11 beta still ships 3.16.30; Frametop hit the same wall and
+# 0.5.11 still ships 3.16.30; Frametop hit the same wall and
 # wrote its own compositor instead). gamescope 3.17.0 clears the
 # texture on the GPU, which needs no buffer: the kit's patch for
 # 3.16.30, upstream as 2fbaae9b. So this is 3.17.0 as it is, one

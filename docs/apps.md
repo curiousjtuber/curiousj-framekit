@@ -150,20 +150,21 @@ Frameworks and Qt in a few minutes, under `~/.local/lib/krdpserver`,
 and which krdp it is depends on the host's Qt
 ([packages.md](packages.md#a-build-for-each-host)):
 
-- **Qt 6.10 or later, the SteamOS beta: krdp 6.6.7.** Its PKGBUILD
+- **Qt 6.10 or later, SteamOS 0.5.11 (and its betas since 0.5.7):
+  krdp 6.6.7.** Its PKGBUILD
   (`src/curiousj_framekit/data/pkgbuilds/krdpserver/`) says why that
-  release, the last of the Plasma the beta runs, and what it carries:
+  release, the last of the Plasma 0.5.11 runs, and what it carries:
   a kpipewire of its own, 6.6.7 for its cursor fix, qtkeychain, and
   two patches to krdp ([patches.md](patches.md)). 6.6.7 offers clients
   TLS security, not NLA, and checks the name and password itself once
   they connect; NLA comes back with krdp 6.8.
-- **Qt before 6.10, SteamOS stable: krdp 6.4.5**
+- **Qt before 6.10, SteamOS 0.5.6 and earlier: krdp 6.4.5**
   (`pkgbuilds/krdpserver-6.4/`), the newest release that builds
   there, with NLA, and with a kpipewire patched for the cursor and for
-  ffmpeg 8.
-- **After changing channel,** `cjf installed` shows the package as
-  outdated and says it is the other host's build; `cjf update`
-  builds this host's.
+  ffmpeg 8. It is for a Frame that has not taken 0.5.11 yet.
+- **After the update that brings Qt 6.10,** `cjf installed` shows the
+  package as outdated and says it is the other host's build; `cjf
+  update` builds this host's.
 
 - **No permission bypass.** It is unsandboxed, so KWin grants it the
   capture through the desktop file the package puts in
@@ -172,7 +173,7 @@ and which krdp it is depends on the host's Qt
   installed` shows it and `cjf update` rebuilds it, as with KRDC.
 - **krdp 6.8 has to wait** for a SteamOS with KWin 6.7 or later: it
   needs a newer screencast protocol than the Frame's KWin speaks
-  (0.5.11 beta's 6.6.2 is one version short), so it streams nothing on
+  (0.5.11's 6.6.2 is one version short), so it streams nothing on
   the Frame.
 - **The old Flatpak.** Until 2026-11-14 the kit built the server as a
   Flatpak, `io.github.curiousjtuber.Krdp`. If it is still installed,

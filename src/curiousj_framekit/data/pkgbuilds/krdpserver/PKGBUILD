@@ -3,10 +3,11 @@
 # until 2026-11-14: minutes against the host's libraries, where the
 # flatpak downloaded KDE's SDK and built for half an hour.
 #
-# krdp 6.6.7, the last release of the Plasma the SteamOS beta runs
-# (0.5.11 has Plasma 6.6.2, Qt 6.10 and KDE Frameworks 6.23): 6.6.7
-# asks for Qt 6.10 and Frameworks 6.22, which the beta meets and
-# SteamOS stable, when 0.5.6 with Qt 6.8 and Frameworks 6.14, did not.
+# krdp 6.6.7, the last release of the Plasma SteamOS 0.5.11 runs
+# (Plasma 6.6.2, Qt 6.10 and KDE Frameworks 6.23; stable since
+# 2026-12-01, and its betas had them from 0.5.7): 6.6.7 asks for Qt
+# 6.10 and Frameworks 6.22, which 0.5.11 meets and 0.5.6, with Qt 6.8
+# and Frameworks 6.14, did not.
 # A host with Qt before 6.10 gets ../krdpserver-6.4 instead, the same
 # package at krdp 6.4.5: the catalog's variant for krdpserver says
 # which, and cjf install picks by the host's qt6-base. krdp links kpipewire, never KWin, so

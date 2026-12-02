@@ -1,25 +1,28 @@
 """Which of an item's builds is for this host.
 
-SteamOS stable and the beta differ in what they can build: krdp 6.6.7
-asks for Qt 6.10, which stable has not got. An item whose PKGBUILD
-depends on that keeps one for each, as directories of data/pkgbuilds,
-and says in the catalog when the other applies:
+SteamOS releases differ in what they can build: krdp 6.6.7 asks for
+Qt 6.10, which SteamOS has from 0.5.11 (its betas from 0.5.7) and
+0.5.6 had not. An item whose PKGBUILD depends on that keeps one for
+each, as directories of data/pkgbuilds, and says in the catalog when
+the other applies:
 
     [item.krdpserver]
     pkgbuild = "krdpserver"
-    host = "a host with Qt 6.10 or later (the SteamOS beta)"
+    host = "a host with Qt 6.10 or later (SteamOS 0.5.11, betas since 0.5.7)"
 
     [[item.krdpserver.variant]]
     when = "qt6-base<6.10"
     pkgbuild = "krdpserver-6.4"
-    host = "a host with Qt before 6.10 (SteamOS stable)"
+    host = "a host with Qt before 6.10 (SteamOS 0.5.6 and earlier)"
 
 `when` is a dependency as pacman writes one, asked of the host's own
 packages (pacman -T), so the question is what the build needs and not
-which channel the Frame follows: a beta that becomes stable changes no
-answer. The first variant whose `when` holds is the build, else the
-item's own `pkgbuild`. `host` names who a build is for, in the message
-that says the installed package is the other one.
+which channel the Frame follows: when 0.5.11 went from beta to stable
+no answer changed. The first variant whose `when` holds is the build,
+else the item's own `pkgbuild`. `host` names who a build is for, in
+the message that says the installed package is the other one: by what
+the build needs and the releases that have it, never by a channel's
+name, which is true of a release only for a while.
 
 Every build of an item is the same package under the same name, so
 installing one replaces the other, and they must differ in version:

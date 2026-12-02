@@ -15,7 +15,8 @@ network; so is any package, built or relocated, with a program or
 library that the host can no longer load, which is what a SteamOS
 update that bumps a soname leaves (0.5.7: libxml2 under emacs), and
 `cjf update` builds it again. An installed version that is the other
-host's build, as after leaving the beta, is outdated the same way, and
+host's build, as after the SteamOS update that brings Qt 6.10, is
+outdated the same way, and
 the detail says which build it is. `outdated` asks Arch
 Linux ARM, and the AUR for a package it lacks, as `pacman-home outdated` does: a relocated package is outdated
 when they have a newer one; a built one is behind when they have a

@@ -10,8 +10,8 @@
 # staging directory and never in the package; qtkeychain, a library
 # KRDC links, is built from its repository at a pinned commit and
 # installed with the rest. ECM 6.20.0 is the last release that takes
-# the CMake 3.29 of SteamOS stable, and the beta's CMake 4.2 takes it
-# too, so the one package builds on both; 6.23.0, the beta's own, was
+# the CMake 3.29 of SteamOS 0.5.6, and the CMake 4.2 of 0.5.11 takes
+# it too, so the one package builds on both; 6.23.0, 0.5.11's own, was
 # here for pkgrel 8's first days and changed no file of the package.
 #
 # VNC needs libvncclient, which the host lacks as well: LibVNCServer's

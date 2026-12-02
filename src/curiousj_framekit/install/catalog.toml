@@ -56,7 +56,7 @@ kind = "pacman-home"
 description = "KRdp's server, built here for ~/.local against the host's libraries (a few minutes; cjf rdp runs it)"
 package = "krdpserver"
 pkgbuild = "krdpserver"
-host = "a host with Qt 6.10 or later (the SteamOS beta)"
+host = "a host with Qt 6.10 or later (SteamOS 0.5.11, betas since 0.5.7)"
 menu_entry = "krdp"
 trust_root = "download.kde.org's release tarballs and qtkeychain's GitHub repository, your review of the PKGBUILD and the patches"
 trust_checks = "the BLAKE2 sums in the PKGBUILD, by makepkg; qtkeychain by the commit pinned there"
@@ -66,7 +66,7 @@ trust_checks = "the BLAKE2 sums in the PKGBUILD, by makepkg; qtkeychain by the c
 [[item.krdpserver.variant]]
 when = "qt6-base<6.10"
 pkgbuild = "krdpserver-6.4"
-host = "a host with Qt before 6.10 (SteamOS stable)"
+host = "a host with Qt before 6.10 (SteamOS 0.5.6 and earlier)"
 
 [item.gamescope-panel]
 kind = "pacman-home"

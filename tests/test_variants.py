@@ -14,24 +14,25 @@ from curiousj_framekit.install import catalog, variants
 from curiousj_framekit.install.catalog import Check, Fresh, Item, State
 from curiousj_framekit.install.kinds import pacman_home
 
-STABLE = variants.Build("krdpserver-6.4", "a host with Qt before 6.10 (SteamOS stable)", "qt6-base<6.10")
-BETA = variants.Build("krdpserver", "a host with Qt 6.10 or later (the SteamOS beta)")
+OLD_QT = variants.Build("krdpserver-6.4", "a host with Qt before 6.10 (SteamOS 0.5.6 and earlier)",
+                        "qt6-base<6.10")
+NEW_QT = variants.Build("krdpserver", "a host with Qt 6.10 or later (SteamOS 0.5.11, betas since 0.5.7)")
 
 
-def stable_host(dep):
+def old_qt_host(dep):
     return dep == "qt6-base<6.10"
 
 
-def beta_host(dep):
+def new_qt_host(dep):
     return False
 
 
 class Catalog(unittest.TestCase):
     def test_krdpserver_has_a_build_for_each_host(self):
         item = catalog.load()["krdpserver"]
-        self.assertEqual(variants.builds(item), [STABLE, BETA])
-        self.assertEqual(variants.build_for(item, stable_host), STABLE)
-        self.assertEqual(variants.build_for(item, beta_host), BETA)
+        self.assertEqual(variants.builds(item), [OLD_QT, NEW_QT])
+        self.assertEqual(variants.build_for(item, old_qt_host), OLD_QT)
+        self.assertEqual(variants.build_for(item, new_qt_host), NEW_QT)
 
     def test_every_build_is_a_pkgbuild_of_the_items_package_with_a_version_of_its_own(self):
         for item in catalog.load().values():
@@ -46,7 +47,7 @@ class Catalog(unittest.TestCase):
                 if len(variants.builds(item)) > 1:
                     self.assertTrue(build.host, f"{build.pkgbuild}: who is it for?")
 
-    def test_the_stable_build_is_what_it_was(self):
+    def test_the_6_4_build_is_what_it_was(self):
         directory = pkg.pkgbuilds_dir() / "krdpserver-6.4"
         name, ver, rel, deps = pkg.pkgbuild_info(directory)
         self.assertEqual((name, ver), ("krdpserver", "6.4.5"))
@@ -76,8 +77,8 @@ class Catalog(unittest.TestCase):
 
     def test_the_other_hosts_directories(self):
         items = catalog.load()
-        self.assertEqual(variants.unchosen(items, stable_host), {"krdpserver"})
-        self.assertEqual(variants.unchosen(items, beta_host), {"krdpserver-6.4"})
+        self.assertEqual(variants.unchosen(items, old_qt_host), {"krdpserver"})
+        self.assertEqual(variants.unchosen(items, new_qt_host), {"krdpserver-6.4"})
 
 
 class HostHas(unittest.TestCase):
@@ -99,12 +100,13 @@ class HostHas(unittest.TestCase):
 
 
 class Mismatch(unittest.TestCase):
-    """The beta's build on a stable host, and the other way round."""
+    """The build for the newer Qt on a host with the older, and the
+    other way round."""
 
-    ON_STABLE = ("6.6.7-2 installed, the build for a host with Qt 6.10 or later (the SteamOS beta); "
-                 "this is a host with Qt before 6.10 (SteamOS stable), which takes 6.4.5-3")
-    ON_BETA = ("6.4.5-3 installed, the build for a host with Qt before 6.10 (SteamOS stable); "
-               "this is a host with Qt 6.10 or later (the SteamOS beta), which takes 6.6.7-2")
+    ON_OLD_QT = ("6.6.7-2 installed, the build for a host with Qt 6.10 or later (SteamOS 0.5.11, betas since 0.5.7); "
+                 "this is a host with Qt before 6.10 (SteamOS 0.5.6 and earlier), which takes 6.4.5-3")
+    ON_NEW_QT = ("6.4.5-3 installed, the build for a host with Qt before 6.10 (SteamOS 0.5.6 and earlier); "
+                 "this is a host with Qt 6.10 or later (SteamOS 0.5.11, betas since 0.5.7), which takes 6.6.7-2")
 
     def on(self, host, have):
         """The krdpserver item's status and check on a host, with
@@ -123,22 +125,22 @@ class Mismatch(unittest.TestCase):
             status = pacman_home.Kind().status(item, Options())
             return status, catalog.check_of(item, Options(), status)
 
-    def test_the_betas_build_on_stable(self):
-        status, check = self.on(stable_host, "6.6.7-2")
-        self.assertEqual((status.state, status.detail), (State.OUTDATED, self.ON_STABLE))
-        self.assertEqual(check, Check(Fresh.OUTDATED, "6.6.7-2", "6.4.5-3", "the kit's PKGBUILD", self.ON_STABLE))
+    def test_the_newer_build_on_the_older_qt(self):
+        status, check = self.on(old_qt_host, "6.6.7-2")
+        self.assertEqual((status.state, status.detail), (State.OUTDATED, self.ON_OLD_QT))
+        self.assertEqual(check, Check(Fresh.OUTDATED, "6.6.7-2", "6.4.5-3", "the kit's PKGBUILD", self.ON_OLD_QT))
 
-    def test_stables_build_on_the_beta(self):
-        status, check = self.on(beta_host, "6.4.5-3")
-        self.assertEqual((status.state, status.detail), (State.OUTDATED, self.ON_BETA))
-        self.assertEqual(check, Check(Fresh.OUTDATED, "6.4.5-3", "6.6.7-2", "the kit's PKGBUILD", self.ON_BETA))
+    def test_the_older_build_on_the_newer_qt(self):
+        status, check = self.on(new_qt_host, "6.4.5-3")
+        self.assertEqual((status.state, status.detail), (State.OUTDATED, self.ON_NEW_QT))
+        self.assertEqual(check, Check(Fresh.OUTDATED, "6.4.5-3", "6.6.7-2", "the kit's PKGBUILD", self.ON_NEW_QT))
 
     def test_each_hosts_own_build_is_ok(self):
-        self.assertEqual(self.on(stable_host, "6.4.5-3")[0].state, State.OK)
-        self.assertEqual(self.on(beta_host, "6.6.7-2")[0].state, State.OK)
+        self.assertEqual(self.on(old_qt_host, "6.4.5-3")[0].state, State.OK)
+        self.assertEqual(self.on(new_qt_host, "6.6.7-2")[0].state, State.OK)
 
     def test_an_older_release_of_the_hosts_own_build_is_a_plain_bump(self):
-        status, check = self.on(beta_host, "6.6.7-1")
+        status, check = self.on(new_qt_host, "6.6.7-1")
         self.assertEqual(status.detail, "6.6.7-1 installed, 6.6.7-2 in the PKGBUILD")
         self.assertEqual(check, Check(Fresh.OUTDATED, "6.6.7-1", "6.6.7-2", "the kit's PKGBUILD"))
 
@@ -157,9 +159,16 @@ class Mismatch(unittest.TestCase):
         return " ".join(out.getvalue().split())
 
     def test_install_builds_this_hosts(self):
-        self.assertIn("would build krdpserver 6.4.5-3, the build for a host with Qt before 6.10 "
-                      "(SteamOS stable), replacing 6.6.7-2 (makepkg in ~/.cache/curiousj-framekit/"
-                      "build/krdpserver-6.4, pacman-home -U)", self.install(stable_host, "6.6.7-2"))
-        self.assertIn("would build krdpserver 6.6.7-2, the build for a host with Qt 6.10 or later "
-                      "(the SteamOS beta) (makepkg in ~/.cache/curiousj-framekit/build/krdpserver,",
-                      self.install(beta_host, None))
+        self.assertIn(f"would build krdpserver 6.4.5-3, the build for {OLD_QT.host}, replacing "
+                      "6.6.7-2 (makepkg in ~/.cache/curiousj-framekit/build/krdpserver-6.4, "
+                      "pacman-home -U)", self.install(old_qt_host, "6.6.7-2"))
+        self.assertIn(f"would build krdpserver 6.6.7-2, the build for {NEW_QT.host} "
+                      "(makepkg in ~/.cache/curiousj-framekit/build/krdpserver,",
+                      self.install(new_qt_host, None))
+
+    def test_a_build_is_named_by_what_it_needs_not_by_a_channel(self):
+        # 0.5.11 went from beta to stable, and "the beta's build" was
+        # then the wrong name for the one stable takes.
+        for item in catalog.load().values():
+            for build in variants.builds(item) if item.get("pkgbuild") else ():
+                self.assertNotRegex(build.host, r"(?i)\b(beta|stable)\)", build.pkgbuild)
