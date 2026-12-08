@@ -35,7 +35,7 @@ the PC's script still applies the patch.
 
 | Patch | To | State |
 |---|---|---|
-| `krdp-embed-cursor.patch` | KRdp, `plasma/krdp` on invent.kde.org | not sent; the next to go, now that the check it applies on top of is merged (`5f4ac9f`). Made against 6.8.2, so it needs a rebase to master. Open merge requests that touch the same ground: !184 (cursor position updates, a draft) and !290 (drops `PlasmaScreencastV1Session`, a file this patch edits) |
+| `krdp-embed-cursor.patch` | KRdp, `plasma/krdp` on invent.kde.org | [!303](https://invent.kde.org/plasma/krdp/-/merge_requests/303), opened 2026-12-08 from branch `embed-cursor` (`207ff19`) of the fork `curiousj/krdp`, against master `5f4ac9f`; no review yet. The kit's file stays the 6.8 version, which differs in `PlasmaScreencastV1Session.cpp`'s context and keeps a log line. Open merge requests that touch the same ground: !184 (cursor position updates, a draft) and !290 (drops `PlasmaScreencastV1Session`, a file this patch edits) |
 | `krdc-embed-cursor.patch` | KRDC, `network/krdc` | not sent; pointless until a KRdp with the feature exists, since stock KRdp refuses or crashes on the client it makes. Made against 26.08.2 |
 | `freerdp-h264-v4l2m2m.patch` | FreeRDP, on GitHub | [#14183](https://github.com/FreeRDP/FreeRDP/pull/14183), opened 2026-11-14 from branch `h264-v4l2m2m` of the fork `curiousjtuber/FreeRDP`; independent of the others. Reworked 2026-11-15 at the maintainer's request, and its fallback hardened 2026-11-17 after a review of our own; the branch is at `a4886d674`, on master `4f4bd4c75`, awaiting review. That version is not the kit's, which is for 3.33.1 and decodes on a path of its own: upstream's tries the decoder where the codec is chosen, at the context's size, converts the frame with the swscale code already there, and is compiled under `WITH_FFMPEG_HWACCEL` with `useHwDecoder` as its switch. Under that option FreeRDP asks for hardware decoding only from a client that turns `FreeRDP_SoftwareGdi` off, which KRDC does not, so the kit taking upstream's version means a change to KRDC as well |
 
@@ -49,7 +49,7 @@ Flatpak and its two patches left the kit on 2026-11-14.
 | Patch | Applied by | Kind | Upstream |
 |---|---|---|---|
 | `krdpserver-embed-cursor/krdp-pointer-cache-check.patch` | the PC's `cjf krdpd install` (`krdp-embed-cursor.sh`), on the host's Plasma release | ours, upstream since | sent as [!292](https://invent.kde.org/plasma/krdp/-/merge_requests/292), merged 2026-12-08 as `5f4ac9f`: on master for 6.9, in no release yet, and not in `Plasma/6.8` (6.8.4 lacks it). It goes when the host's Plasma has it |
-| `krdpserver-embed-cursor/krdp-embed-cursor.patch` | the same script, after the check | ours, not upstream | to send next |
+| `krdpserver-embed-cursor/krdp-embed-cursor.patch` | the same script, after the check | ours, not upstream | being sent, see above |
 | `pkgbuilds/krdpserver/krdp-ext-security.patch` | `krdpserver` package, krdp 6.6.7 | backport | one line of `f868133` (Plasma/6.8 as `31824f9`); in 6.8 |
 | `pkgbuilds/krdpserver/krdp-plasma-stream.patch` | `krdpserver` package | backport, rebased | `429f584c`, not in the 6.6 releases, with the server side upstream changed separately |
 | `pkgbuilds/krdpserver-6.4/krdp-ext-security.patch` | `krdpserver` package on a host with Qt before 6.10 (SteamOS 0.5.6 and earlier), krdp 6.4.5 | backport | the same line, as it applies to 6.4.5 |
