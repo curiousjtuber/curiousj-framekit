@@ -38,7 +38,7 @@ the PC's script still applies the patch.
 | `krdp-embed-cursor.patch` | KRdp, `plasma/krdp` on invent.kde.org | [!303](https://invent.kde.org/plasma/krdp/-/merge_requests/303), opened 2026-12-08 from branch `embed-cursor` (`207ff19`) of the fork `curiousj/krdp`, against master `5f4ac9f`; no review yet. The kit's file stays the 6.8 version, which differs in `PlasmaScreencastV1Session.cpp`'s context and keeps a log line. Open merge requests that touch the same ground: !184 (cursor position updates, a draft) and !290 (drops `PlasmaScreencastV1Session`, a file this patch edits) |
 | `krdp-embed-cursor-channel.patch` | KRdp | not opened yet; pushed 2026-12-08 as branch `embed-cursor-channel` (`c1dbd33`) of the fork, one commit on top of !303's, so it waits for that one or is opened stacked on it |
 | `krdc-embed-cursor.patch` | KRDC, `network/krdc` | not opened yet; pushed 2026-12-08 as branch `embed-cursor` (`996030a7`) of the fork `curiousj/krdc`, on master, where the option sits on the Display tab of a reworked form. It asks through the `krdpptr` channel, so it depends on the KRdp patch above and does nothing against a server without it. The version that advertised no pointer cache is kept as branch `embed-cursor-zero-cache` (`6863c862`) |
-| `freerdp-h264-v4l2m2m.patch` | FreeRDP, on GitHub | [#14183](https://github.com/FreeRDP/FreeRDP/pull/14183), opened 2026-11-14 from branch `h264-v4l2m2m` of the fork `curiousjtuber/FreeRDP`; independent of the others. Reworked 2026-11-15 at the maintainer's request, and its fallback hardened 2026-11-17 after a review of our own; the branch is at `a4886d674`, on master `4f4bd4c75`, awaiting review. That version is not the kit's, which is for 3.33.1 and decodes on a path of its own: upstream's tries the decoder where the codec is chosen, at the context's size, converts the frame with the swscale code already there, and is compiled under `WITH_FFMPEG_HWACCEL` with `useHwDecoder` as its switch. Under that option FreeRDP asks for hardware decoding only from a client that turns `FreeRDP_SoftwareGdi` off, which KRDC does not, so the kit taking upstream's version means a change to KRDC as well |
+| `freerdp-h264-v4l2m2m.patch` | FreeRDP, on GitHub | [#14183](https://github.com/FreeRDP/FreeRDP/pull/14183), opened 2026-11-14 from branch `h264-v4l2m2m` of the fork `curiousjtuber/FreeRDP`; independent of the others. Reworked 2026-11-15 at the maintainer's request, and its fallback hardened 2026-11-17 after a review of our own; the branch is at `a4886d674`, on master `4f4bd4c75`, awaiting review. That version is not the kit's, which is for 3.34.2 and decodes on a path of its own: upstream's tries the decoder where the codec is chosen, at the context's size, converts the frame with the swscale code already there, and is compiled under `WITH_FFMPEG_HWACCEL` with `useHwDecoder` as its switch. Under that option FreeRDP asks for hardware decoding only from a client that turns `FreeRDP_SoftwareGdi` off, which KRDC does not, so the kit taking upstream's version means a change to KRDC as well |
 
 ## Every patch
 
@@ -81,7 +81,7 @@ pre-release, so the bump to 26.12 drops them together.
 
 | Patch | Applied by | Kind | Upstream |
 |---|---|---|---|
-| `pkgbuilds/krdc/freerdp-h264-v4l2m2m.patch` | `krdc` package, to its own FreeRDP 3.33.1 | ours, not upstream | being sent, see above |
+| `pkgbuilds/krdc/freerdp-h264-v4l2m2m.patch` | `krdc` package, to its own FreeRDP 3.34.2 | ours, not upstream | being sent, see above |
 
 ### gamescope
 

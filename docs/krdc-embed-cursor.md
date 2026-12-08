@@ -33,7 +33,7 @@ cjf install krdc
 
 in place of the flatpak the item used to install. The host lacks
 extra-cmake-modules and qtkeychain, so the PKGBUILD carries both, the
-first for the build only. It carries FreeRDP as well, 3.33.1 where
+first for the build only. It carries FreeRDP as well, 3.34.2 where
 SteamOS 0.5.8 has 3.23.0: the three libraries KRDC links, beside it
 under `~/.local/lib/krdc-embed-cursor`, with the host's left alone.
 That FreeRDP has a patch of the kit's too, `freerdp-h264-v4l2m2m.patch`,

@@ -1,4 +1,4 @@
-FreeRDP 3.33.1: decode H.264 with a V4L2 stateful decoder when ffmpeg
+FreeRDP 3.34.2: decode H.264 with a V4L2 stateful decoder when ffmpeg
 has one (h264_v4l2m2m), such as the Steam Frame's qcom-iris. FreeRDP's
 hardware decoding goes through ffmpeg's hwaccel device types (VA-API,
 Vulkan, ...), and a SoC's V4L2 decoder is none of those: ffmpeg wraps
@@ -6,7 +6,9 @@ it as a decoder of its own, which wants the stream's frame size before
 it opens, hands a frame back a few milliseconds after its packet, and
 returns NV12. The path runs beside the software decoder, which stays
 open and takes over when the device is missing, busy, refuses the size
-or stops answering. FREERDP_H264_V4L2M2M=0 turns it off.
+or stops answering. FREERDP_H264_V4L2M2M=0 turns it off. FreeRDP 3.34
+decodes HEVC through the same file; the path is H.264's alone, so a
+context that is HEVC's never takes it.
 
 On the Frame, 1080p at 60 fps through avc420_decompress: 4.7 ms of CPU
 a frame against 7.4 in software, the rest being the conversion to RGB,
@@ -32,7 +34,7 @@ and the same pictures bit for bit.
  #include <libswscale/swscale.h>
  
  #include "h264.h"
-@@ -340,6 +345,16 @@
+@@ -341,6 +346,16 @@
  	AVPacket bufferpacket;
  #endif
  	AVPacket* packet;
@@ -49,7 +51,7 @@ and the same pictures bit for bit.
  #if defined(WITH_FFMPEG_HWACCEL)
  	AVBufferRef* hwctx;
  	struct SwsContext* swsctx;
-@@ -617,6 +632,355 @@
+@@ -618,6 +633,356 @@
  }
  #endif
  
@@ -290,6 +292,7 @@ and the same pictures bit for bit.
 +	iStride[0] = (UINT32)frame->linesize[0];
 +	h264->YUVWidth = (UINT32)frame->width;
 +	h264->YUVHeight = (UINT32)frame->height;
++	h264->yuv444 = FALSE;
 +	return TRUE;
 +}
 +
@@ -405,7 +408,7 @@ and the same pictures bit for bit.
  static int libavcodec_decompress(H264_CONTEXT* WINPR_RESTRICT h264,
                                   const BYTE* WINPR_RESTRICT pSrcData, UINT32 SrcSize)
  {
-@@ -657,6 +1021,17 @@
+@@ -658,6 +1023,17 @@
  	packet->size = (int)MIN(SrcSize, INT32_MAX);
  
  	WINPR_ASSERT(sys->codecDecoderContext);
@@ -423,7 +426,7 @@ and the same pictures bit for bit.
  	/* avcodec_decode_video2 is deprecated with libavcodec 57.48.101 */
  #if LIBAVCODEC_VERSION_INT >= AV_VERSION_INT(57, 48, 101)
  	status = avcodec_send_packet(sys->codecDecoderContext, packet);
-@@ -980,6 +1355,8 @@
+@@ -1007,6 +1383,8 @@
  #endif
  	}
  
@@ -432,13 +435,14 @@ and the same pictures bit for bit.
  	if (sys->videoFrame)
  	{
  #if LIBAVCODEC_VERSION_INT >= AV_VERSION_INT(55, 18, 102)
-@@ -1433,6 +1810,9 @@
+@@ -1471,6 +1849,10 @@
  			WLog_Print(h264->log, WLOG_ERROR, "Failed to initialize libav parser");
  			goto EXCEPTION;
  		}
 +
-+		/* Opened with the first packet, see v4l2_decompress. */
-+		sys->v4l2Wanted = v4l2_wanted();
++		/* Opened with the first packet, see v4l2_decompress. The decoder
++		 * is H.264's, so an HEVC context stays with libavcodec's own. */
++		sys->v4l2Wanted = !h264->hevc && v4l2_wanted();
  	}
  	else
  	{
