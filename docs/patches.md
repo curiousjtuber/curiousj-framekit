@@ -7,7 +7,7 @@ this page is the index and the state, as of 2026-11-14. A line here
 that disagrees with upstream is out of date: check upstream, then fix
 the line.
 
-The patches are of three kinds, and the kind says what happens to one
+The patches are of four kinds, and the kind says what happens to one
 at the next version bump:
 
 - **ours, not upstream**: written here, upstream lacks it. It stays
@@ -18,6 +18,9 @@ at the next version bump:
 - **backport**: upstream's own commit, carried because the version
   built here is older than the fix. It goes when the version built
   has it.
+- **upstream's draft**: someone else's open merge request, carried
+  before it is merged, as it is or with fixes of ours. It goes when
+  the version built has it; fixes of ours are worth offering there.
 
 ## Being sent upstream
 
@@ -35,23 +38,28 @@ the PC's script still applies the patch.
 
 | Patch | To | State |
 |---|---|---|
-| `krdp-embed-cursor.patch` | KRdp, `plasma/krdp` on invent.kde.org | [!303](https://invent.kde.org/plasma/krdp/-/merge_requests/303), opened 2026-12-08 from branch `embed-cursor` (`207ff19`) of the fork `curiousj/krdp`, against master `5f4ac9f`; no review yet. The kit's file stays the 6.8 version, which differs in `PlasmaScreencastV1Session.cpp`'s context and keeps a log line. Open merge requests that touch the same ground: !184 (cursor position updates, a draft) and !290 (drops `PlasmaScreencastV1Session`, a file this patch edits) |
-| `krdp-embed-cursor-channel.patch` | KRdp | not opened yet; pushed 2026-12-08 as branch `embed-cursor-channel` (`c1dbd33`) of the fork, one commit on top of !303's, so it waits for that one or is opened stacked on it |
-| `krdc-embed-cursor.patch` | KRDC, `network/krdc` | not opened yet; pushed 2026-12-08 as branch `embed-cursor` (`996030a7`) of the fork `curiousj/krdc`, on master, where the option sits on the Display tab of a reworked form. It asks through the `krdpptr` channel, so it depends on the KRdp patch above and does nothing against a server without it. The version that advertised no pointer cache is kept as branch `embed-cursor-zero-cache` (`6863c862`) |
+| `krdc-remote-cursor-position.patch` | KRDC, `network/krdc` | not sent. It is [!228](https://invent.kde.org/network/krdc/-/merge_requests/228), Kai Uwe Broulik's draft of 2026-06, with four fixes of ours that answer its open review and its TODOs (the patch's header lists them). To offer there, as a comment or a merge request of our own; its server half, [!184](https://invent.kde.org/plasma/krdp/-/merge_requests/184), we carry unchanged |
 | `freerdp-h264-v4l2m2m.patch` | FreeRDP, on GitHub | [#14183](https://github.com/FreeRDP/FreeRDP/pull/14183), opened 2026-11-14 from branch `h264-v4l2m2m` of the fork `curiousjtuber/FreeRDP`; independent of the others. Reworked 2026-11-15 at the maintainer's request, and its fallback hardened 2026-11-17 after a review of our own; the branch is at `a4886d674`, on master `4f4bd4c75`, awaiting review. That version is not the kit's, which is for 3.34.2 and decodes on a path of its own: upstream's tries the decoder where the codec is chosen, at the context's size, converts the frame with the swscale code already there, and is compiled under `WITH_FFMPEG_HWACCEL` with `useHwDecoder` as its switch. Under that option FreeRDP asks for hardware decoding only from a client that turns `FreeRDP_SoftwareGdi` off, which KRDC does not, so the kit taking upstream's version means a change to KRDC as well |
 
 ## Every patch
 
-Paths are under `src/curiousj_framekit/data/`. A patch named twice is one file and a symlink to it. The `krdp`
-Flatpak and its two patches left the kit on 2026-11-14.
+Paths are under `src/curiousj_framekit/data/`. The `krdp` Flatpak and
+its two patches left the kit on 2026-11-14, and the embedded pointer
+and its three (`krdp-embed-cursor.patch`,
+`krdp-embed-cursor-channel.patch`, `krdc-embed-cursor.patch`) on
+2026-12-08, for the pointer KRDC paints from the server's position
+updates. Their upstream side stays as it was left: plasma/krdp
+[!303](https://invent.kde.org/plasma/krdp/-/merge_requests/303) is
+open, and the channel versions sit unsent on the forks (branches
+`embed-cursor-channel` of `curiousj/krdp`, `embed-cursor` and
+`embed-cursor-zero-cache` of `curiousj/krdc`).
 
 ### KRdp (the RDP server)
 
 | Patch | Applied by | Kind | Upstream |
 |---|---|---|---|
 | `krdpserver-embed-cursor/krdp-pointer-cache-check.patch` | the PC's `cjf krdpd install` (`krdp-embed-cursor.sh`), on the host's Plasma release | ours, upstream since | sent as [!292](https://invent.kde.org/plasma/krdp/-/merge_requests/292), merged 2026-12-08 as `5f4ac9f`: on master for 6.9, in no release yet, and not in `Plasma/6.8` (6.8.4 lacks it). It goes when the host's Plasma has it |
-| `krdpserver-embed-cursor/krdp-embed-cursor.patch` | the same script, after the check | ours, not upstream | being sent, see above |
-| `krdpserver-embed-cursor/krdp-embed-cursor-channel.patch` | the same script, last | ours, not upstream | to send next, see above |
+| `krdpserver-embed-cursor/krdp-cursor-position.patch` | the same script, after the check | upstream's draft, unchanged | [!184](https://invent.kde.org/plasma/krdp/-/merge_requests/184) (Kai Uwe Broulik, a draft since 2026-06). It goes when the host's Plasma has it |
 | `pkgbuilds/krdpserver/krdp-ext-security.patch` | `krdpserver` package, krdp 6.6.7 | backport | one line of `f868133` (Plasma/6.8 as `31824f9`); in 6.8 |
 | `pkgbuilds/krdpserver/krdp-plasma-stream.patch` | `krdpserver` package | backport, rebased | `429f584c`, not in the 6.6 releases, with the server side upstream changed separately |
 | `pkgbuilds/krdpserver-6.4/krdp-ext-security.patch` | `krdpserver` package on a host with Qt before 6.10 (SteamOS 0.5.6 and earlier), krdp 6.4.5 | backport | the same line, as it applies to 6.4.5 |
@@ -72,10 +80,10 @@ pre-release, so the bump to 26.12 drops them together.
 
 | Patch | Kind | Upstream |
 |---|---|---|
-| `krdc-embed-cursor.patch` (a link to `krdc-embed-cursor/`'s, which the PC's `krdc-embed-cursor.sh` applies too) | ours, not upstream | to send with KRdp's channel patch, see above |
 | `krdc-bgrx-buffer.patch` | ours, upstream since | `69d12dc5` (2026-08-21), in 26.12 |
 | `krdc-fullscreen-toolbar.patch` | ours, upstream since | `1c398732` (2026-09-23), in 26.12 |
 | `krdc-clipboard-thread.patch` | backport, the thread check alone | part of `b9b97695` (2026-09-15), in 26.12 |
+| `krdc-remote-cursor-position.patch` | upstream's draft, with four fixes of ours | [!228](https://invent.kde.org/network/krdc/-/merge_requests/228); the fixes are not sent, see above |
 
 ### FreeRDP
 

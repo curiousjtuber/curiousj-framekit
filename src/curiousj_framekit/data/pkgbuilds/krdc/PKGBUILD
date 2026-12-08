@@ -1,8 +1,6 @@
-# KRDC, KDE's RDP and VNC client, with the kit's "Remote pointer:
-# drawn into the picture by the remote computer" option
-# (krdc-embed-cursor.patch, the same file the PC's build script
-# applies), built for ~/.local on the Steam Frame host, in place of the
-# Flathub flatpak.
+# KRDC, KDE's RDP and VNC client, painting the remote pointer where
+# the server reports it (krdc-remote-cursor-position.patch), built for
+# ~/.local on the Steam Frame host, in place of the Flathub flatpak.
 #
 # The host has KDE Frameworks 6 and Qt 6 with their headers, which is
 # most of what KRDC needs. It lacks two others, so the build carries
@@ -51,8 +49,7 @@
 # or by hand, in this directory:
 #   makepkg -f && pacman-home -U krdc-*.pkg.tar.zst
 #
-# krdc-bgrx-buffer.patch is the Frame's alone, where the PC script
-# shares the other: KRDC keeps its picture in the byte order RDP
+# krdc-bgrx-buffer.patch: KRDC keeps its picture in the byte order RDP
 # surfaces have, so FreeRDP's copy into it is a memcpy; the red and
 # blue swap it replaces has vector code on x86 only and took most of a
 # core here.
@@ -68,6 +65,17 @@
 # panel a copy on the remote side could end KRDC. It goes when pkgver
 # reaches 26.12.
 #
+# krdc-remote-cursor-position.patch is upstream's draft
+# network/krdc!228 with four fixes of the kit's: with the toolbar's
+# Local Cursor off, the remote pointer is painted where the server
+# says it is, which the PC's server does with krdp-cursor-position
+# .patch (plasma/krdp!184). A headset that watches a PC's desktop sees
+# where the PC's mouse is, with nothing asked of the server. Until
+# 2026-12-08 the package had a "Remote pointer" host option for that
+# (krdc-embed-cursor.patch), which asked the server to paint the
+# pointer into the video; the directory under ~/.local/lib keeps that
+# time's name. Applied last, on the other three.
+#
 # For a new KDE Gear release: bump pkgver, update the first b2sum
 # (checked against the tarball's signature from the KDE Gear release
 # keys), and make sure the patches still apply. For a new FreeRDP:
@@ -81,8 +89,8 @@
 
 pkgname=krdc
 pkgver=26.08.3
-pkgrel=11
-pkgdesc='KRDC, RDP and VNC, with the "Remote pointer" option, built for ~/.local on the Steam Frame host'
+pkgrel=15
+pkgdesc='KRDC, RDP and VNC, with the remote pointer painted in place, built for ~/.local on the Steam Frame host'
 arch=('aarch64' 'x86_64')
 url='https://apps.kde.org/krdc'
 license=(GPL-2.0-or-later)
@@ -151,7 +159,7 @@ source=(
   krdc-bgrx-buffer.patch
   krdc-fullscreen-toolbar.patch
   krdc-clipboard-thread.patch
-  krdc-embed-cursor.patch
+  krdc-remote-cursor-position.patch
 )
 # The tarballs as checked against their signatures: krdc's by Heiko
 # Becker's KDE Gear key, on 2026-11-11; FreeRDP's by akallabeth's, its
@@ -169,7 +177,7 @@ b2sums=('5d340d03d4b99d00722ae7d60f51602ae825f5eec7fa1d64046190c72ed770e7c63b7c3
         '0b015168caa68647dd422fbc6abca8d8bcaf738c5e4e08c456f5349f65b1f967f14f630e5b5b67f5f9c7d4fe67adaeb79eeef385dc795c33d792457e5cad7c32'
         '86288fa7cbf257eadcf53c5ee0aa63d07539848418754c22e9ed494d8564f9229e58a1a5f6077bd5927ebe2b1fa96b754ba81bc2aaaf39c4f7a646e30f292762'
         'bf009ccf979ae9de21876d604a6887c848e50e8eed086033e04320cf424a26ac102556bd56db860c5115297252105100b870db051060405fd0fb270b9fb9e693'
-        '718aa0f57e121da88cf759086c7bcc8be144b7cd9172e215a0740426cc2b173cf2901d1b3d851e624ad38155e3c0fdca24bc91dd68f67d78b4d777493fb8edec')
+        '8501b25bfcdbcaf6aa8ea574e35fcc0f54d5e09c4e3c82d9475e6cc2ec813fd482d29d671de3f5c5be8155f7105297d4bc37bb6919f05e545db25a3b0230eeb5')
 
 _prefix=$HOME/.local
 _home=$_prefix/lib/krdc-embed-cursor
@@ -181,10 +189,10 @@ prepare() {
   rm -rf build-ecm build-qtkeychain build-freerdp build-libvncserver build-krdc ecm stage
   patch -d freerdp-${_freerdp} -p1 --forward < "$srcdir/freerdp-h264-v4l2m2m.patch"
   cd krdc-${pkgver}
-  patch -p1 --forward < "$srcdir/krdc-embed-cursor.patch"
   patch -p1 --forward < "$srcdir/krdc-bgrx-buffer.patch"
   patch -p1 --forward < "$srcdir/krdc-fullscreen-toolbar.patch"
   patch -p1 --forward < "$srcdir/krdc-clipboard-thread.patch"
+  patch -p1 --forward < "$srcdir/krdc-remote-cursor-position.patch"
 }
 
 build() {

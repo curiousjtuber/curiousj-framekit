@@ -37,7 +37,7 @@ trust_checks = "the BLAKE2 sum in the PKGBUILD, by makepkg"
 
 [item.krdc]
 kind = "pacman-home"
-description = "KRDC, KDE's RDP and VNC client, built here for ~/.local with hardware H.264 decode and the Remote pointer option (a few minutes; shadows the Flatpak)"
+description = "KRDC, KDE's RDP and VNC client, built here for ~/.local with hardware H.264 decode and the remote pointer painted where the server reports it (a few minutes; shadows the Flatpak)"
 package = "krdc"
 pkgbuild = "krdc"
 trust_root = "download.kde.org's and pub.freerdp.com's release tarballs, LibVNCServer's GitHub tag archive and qtkeychain's GitHub repository, your review of the PKGBUILD and the patches"

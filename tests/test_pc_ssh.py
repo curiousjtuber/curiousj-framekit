@@ -242,10 +242,10 @@ class Krdpd(unittest.TestCase):
     def test_the_script_and_its_patches_ship_with_the_kit(self):
         script = krdpd.script()
         self.assertTrue(script.is_file(), script)
-        for patch in ("krdp-pointer-cache-check.patch", "krdp-embed-cursor.patch",
-                      "krdp-embed-cursor-channel.patch"):
+        for patch in ("krdp-pointer-cache-check.patch", "krdp-cursor-position.patch"):
             self.assertTrue((script.parent / patch).is_file(), patch)
             self.assertIn(patch, script.read_text())
+        self.assertNotIn("--embed-all", script.read_text())
 
     def test_the_arguments_go_to_the_script_as_typed(self):
         code, run, _ = self.run_cjf(["krdpd", "install", "--port", "3392", "--force"], status=4)

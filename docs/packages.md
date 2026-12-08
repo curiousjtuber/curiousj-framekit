@@ -10,8 +10,8 @@ install from git has them as a checkout does. They are configured with
 instead of the read-only `/usr`. `emacs/` is Emacs with PGTK, a host
 build that sees the Frame's own `/usr`, D-Bus and processes, which the
 distrobox one did not; `cjf install emacs` builds and installs it.
-`krdc/` is KRDC with the kit's "Remote pointer" patch, in place of the
-Flathub flatpak; it carries the two build dependencies the host lacks
+`krdc/` is KRDC with the remote pointer painted where the server
+reports it, in place of the Flathub flatpak; it carries the two build dependencies the host lacks
 and a FreeRDP of its own, newer than the host's, and libvncclient for
 VNC, which the host lacks
 ([krdc-embed-cursor.md](krdc-embed-cursor.md)). `fuse2/` is libfuse 2,

@@ -62,14 +62,13 @@ stream shows one monitor.
   there.
 - **The PC's pointer.** KRdp sends KRDC the pointer's shape, drawn at
   the Frame's own pointer, so a mouse moved at the PC shows only as
-  focus changes. Patches on each side fix that, all meant for
-  upstream. The kit's KRDC has a per-host option, "Remote pointer:
-  drawn into the picture by the remote computer", and the PC's patched
-  krdpserver, a second server on port 3390 beside the stock one on
-  3389, paints its pointer into the video for a client that asks.
-  Turn off KRDC's View → Show Local Cursor unless you want your own
-  pointer over the PC's. [krdc-embed-cursor.md](krdc-embed-cursor.md)
-  and [the PC side](../pc/README.md) have the commands and the rebuild
+  focus changes. A patch on each side fixes that, both upstream
+  drafts: the PC's patched krdpserver, a second server on port 3390
+  beside the stock one on 3389, sends the pointer's position, and
+  the kit's KRDC paints the pointer there. Leave Local Cursor off in
+  KRDC's toolbar unless you want the Frame's own pointer instead.
+  [krdc-embed-cursor.md](krdc-embed-cursor.md) and
+  [the PC side](../pc/README.md) have the commands and the rebuild
   after an update.
 - **Two monitors, pixel for pixel:** in a panel of its own, with `cjf
   panel`, below.

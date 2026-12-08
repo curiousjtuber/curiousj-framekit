@@ -1,0 +1,254 @@
+krdc: paint the remote pointer where the server reports it
+
+network/krdc!228 by Kai Uwe Broulik ("Support rendering remote
+cursor client-side", a draft since 2026-06), which pairs with
+plasma/krdp!184 (krdp-cursor-position.patch on the PC's server): the
+RDP backend listens for pointer position updates and, with the
+toolbar's Local Cursor off, paints the remote pointer's shape into
+the view at that position instead of giving the shape to the local
+pointer.
+
+Four changes to the draft, all in the view (rdpview.cpp, rdpview.h):
+- Until a position has arrived the local pointer keeps the remote
+  shape, as before the draft. The draft blanked it at once, which
+  leaves no pointer at all with a server that sends no positions (a
+  Windows host, a stock KRdp); its review asked for this.
+- The position is scaled to the view as the picture is. The draft
+  painted at the remote desktop's coordinates.
+- A move repaints the pointer's old and new rectangles, not the whole
+  view (the draft's TODO).
+- A host that scales keeps its scaled picture until the next frame.
+  KRDC scaled the whole picture again in every paint, and with the
+  pointer painted here each of its moves is one; on a 6400x1440
+  desktop the scaling took more than half of KRDC's CPU time.
+
+Made against KRDC 26.08.3 with the kit's three other patches
+applied.
+
+--- a/rdp/rdpgraphics.cpp
++++ b/rdp/rdpgraphics.cpp
+@@ -105,10 +105,13 @@
+ 
+ BOOL RdpGraphics::onPointerSetPosition(rdpContext *context, UINT32 x, UINT32 y)
+ {
+-    // Not implemented
+-    Q_UNUSED(context);
+-    Q_UNUSED(x);
+-    Q_UNUSED(y);
++    auto rctx = reinterpret_cast<RdpContext *>(context);
++    WINPR_ASSERT(rctx);
++
++    auto session = rctx->session;
++    WINPR_ASSERT(session);
++
++    session->setRemoteCursorPosition(QPoint(x, y));
+     return true;
+ }
+ 
+--- a/rdp/rdpsession.cpp
++++ b/rdp/rdpsession.cpp
+@@ -717,6 +717,10 @@
+         }
+     }
+ 
++    // Needed to receive pointer position events.
++    // TODO only when "remote cursor" is off.
++    freerdp_settings_set_bool(settings, FreeRDP_GrabMouse, true);
++
+     session->m_thread = std::thread(std::bind(&RdpSession::run, session));
+     pthread_setname_np(session->m_thread.native_handle(), "rdp_session");
+ 
+@@ -1260,3 +1264,8 @@
+ {
+     Q_EMIT cursorChanged(cursor);
+ }
++
++void RdpSession::setRemoteCursorPosition(QPoint position)
++{
++    Q_EMIT cursorPositionChanged(position);
++}
+--- a/rdp/rdpsession.h
++++ b/rdp/rdpsession.h
+@@ -112,6 +112,7 @@
+     bool sendClipboard(const QMimeData *data);
+     bool sendResizeEvent(const QSize newSize);
+     void setRemoteCursor(const QCursor &cursor);
++    void setRemoteCursorPosition(QPoint position);
+ 
+     const QImage *videoBuffer() const;
+ 
+@@ -124,6 +125,7 @@
+     Q_SIGNAL void onLogonError(const QString &error);
+ 
+     Q_SIGNAL void cursorChanged(const QCursor cursor);
++    Q_SIGNAL void cursorPositionChanged(QPoint position);
+ 
+     RdpView *rdpView()
+     {
+--- a/rdp/rdpview.cpp
++++ b/rdp/rdpview.cpp
+@@ -2,6 +2,7 @@
+     SPDX-FileCopyrightText: 2002 Arend van Beelen jr. <arend@auton.nl>
+     SPDX-FileCopyrightText: 2007-2012 Urs Wolfer <uwolfer@kde.org>
+     SPDX-FileCopyrightText: 2012 AceLan Kao <acelan@acelan.idv.tw>
++    SPDX-FileCopyrighttext: 2026 Kai Uwe Broulik <kde@broulik.de>
+ 
+     SPDX-License-Identifier: GPL-2.0-or-later
+ */
+@@ -182,6 +183,7 @@
+     connect(m_session.get(), &RdpSession::onVerifyChangedCertificate, this, &RdpView::onVerifyChangedCertificate, Qt::BlockingQueuedConnection);
+ 
+     connect(m_session.get(), &RdpSession::cursorChanged, this, &RdpView::setRemoteCursor);
++    connect(m_session.get(), &RdpSession::cursorPositionChanged, this, &RdpView::setRemoteCursorPosition);
+ 
+     setStatus(RdpView::Connecting);
+     if (!m_session->start()) {
+@@ -400,20 +402,68 @@
+     if (state == CursorOn) {
+         // show local cursor, hide remote one
+         setCursor(localDefaultCursor());
++    } else if (m_remoteCursorPosition) {
++        // hide local cursor; the remote one is painted where the server says it is
++        setCursor(Qt::BlankCursor);
+     } else {
+-        // hide local cursor, show remote one
++        // a server that reports no position: the remote shape at the local pointer
+         setCursor(m_remoteCursor);
+     }
++
++    if (m_remoteCursorPosition) {
++        update();
++    }
++}
++
++QRect RdpView::remoteCursorRect() const
++{
++    if (m_localCursorState == CursorOn || !m_remoteCursorPosition || !m_session) {
++        return {};
++    }
++    const QPixmap pixmap = m_remoteCursor.pixmap();
++    const QSize remoteSize = m_session->size();
++    if (pixmap.isNull() || remoteSize.isEmpty()) {
++        return {};
++    }
++    // The position is the remote desktop's; the picture is drawn at the view's
++    // size with its aspect ratio kept, see paintEvent().
++    const qreal scale = std::min(qreal(width()) / remoteSize.width(), qreal(height()) / remoteSize.height());
++    const QPoint topLeft = (QPointF(*m_remoteCursorPosition) * scale).toPoint() - m_remoteCursor.hotSpot();
++    return QRect(topLeft, pixmap.deviceIndependentSize().toSize());
+ }
+ 
+ void RdpView::setRemoteCursor(const QCursor cursor)
+ {
++    const QRect before = remoteCursorRect();
+     m_remoteCursor = cursor;
+-    if (m_localCursorState != CursorOn) {
++    if (m_localCursorState == CursorOn) {
++        return;
++    }
++    if (m_remoteCursorPosition) {
++        update(before | remoteCursorRect());
++    } else {
+         setCursor(m_remoteCursor);
+     }
+ }
+ 
++void RdpView::setRemoteCursorPosition(QPoint position)
++{
++    if (m_remoteCursorPosition == position) {
++        return;
++    }
++
++    const bool first = !m_remoteCursorPosition;
++    const QRect before = remoteCursorRect();
++    m_remoteCursorPosition = position;
++
++    if (m_localCursorState != CursorOn) {
++        if (first) {
++            setCursor(Qt::BlankCursor);
++        }
++        update(before | remoteCursorRect());
++    }
++}
++
+ bool RdpView::scaling() const
+ {
+     return m_hostPreferences->scaleToSize();
+@@ -466,10 +516,30 @@
+     image.setDevicePixelRatio(devicePixelRatio());
+ 
+     if (m_hostPreferences->scaleToSize()) {
+-        painter.drawImage(QPoint{0, 0}, image.scaled(size() * devicePixelRatio(), Qt::KeepAspectRatio, Qt::SmoothTransformation));
++        const QSize viewSize = size() * devicePixelRatio();
++        if (image.size().scaled(viewSize, Qt::KeepAspectRatio) == image.size()) {
++            // Nothing to scale, and nothing to keep: a copy would share the session's buffer.
++            m_scaledBuffer = QImage();
++            painter.drawImage(QPoint{0, 0}, image);
++        } else {
++            // The scaled picture is kept until the next frame, so that a repaint for anything
++            // else, the remote pointer moving above all, doesn't scale the whole of it again.
++            if (m_scaledBufferStale || m_scaledBuffer.isNull() || m_scaledViewSize != viewSize) {
++                m_scaledBuffer = image.scaled(viewSize, Qt::KeepAspectRatio, Qt::SmoothTransformation);
++                m_scaledViewSize = viewSize;
++                m_scaledBufferStale = false;
++            }
++            painter.drawImage(QPoint{0, 0}, m_scaledBuffer);
++        }
+     } else {
+         painter.drawImage(QPoint{0, 0}, image);
+     }
++
++    const QRect cursorRect = remoteCursorRect();
++    if (!cursorRect.isEmpty()) {
++        painter.drawPixmap(cursorRect.topLeft(), m_remoteCursor.pixmap());
++    }
++
+     painter.end();
+ }
+ 
+@@ -496,6 +566,8 @@
+ 
+ void RdpView::onRectangleUpdated(const QRect &remoteRect, const QSize &remoteSize)
+ {
++    m_scaledBufferStale = true;
++
+     // convert remoteRect based on remoteSize to local widget size()
+     auto ratio = (qreal)size().width() / remoteSize.width();
+     auto destRect =
+--- a/rdp/rdpview.h
++++ b/rdp/rdpview.h
+@@ -15,8 +15,12 @@
+ #include "rdphostpreferences.h"
+ 
+ #include <QCursor>
++#include <QImage>
++#include <QPoint>
+ #include <QUrl>
+ 
++#include <optional>
++
+ #define TCP_PORT_RDP 3389
+ 
+ class QMimeData;
+@@ -63,6 +67,7 @@
+     void onVerifyChangedCertificate(RdpSession::CertificateResult *ret, const QString &oldCertificate, const QString &newCertificate);
+     void onLogonError(const QString &error);
+     void setRemoteCursor(const QCursor cursor);
++    void setRemoteCursorPosition(QPoint position);
+ 
+ protected:
+     bool startConnection() override;
+@@ -92,6 +97,13 @@
+     std::unique_ptr<RdpSession> m_session;
+ 
+     QCursor m_remoteCursor;
++    std::optional<QPoint> m_remoteCursorPosition;
++    QRect remoteCursorRect() const;
++
++    // The session's picture at the view's size, for a host that scales; see paintEvent().
++    QImage m_scaledBuffer;
++    QSize m_scaledViewSize;
++    bool m_scaledBufferStale = true;
+ };
+ 
+ #endif

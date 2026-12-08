@@ -1,44 +1,45 @@
 #!/usr/bin/env bash
-# krdpserver-embed-cursor: KDE's krdpserver with an EmbedCursor option,
-# built from the krdp release that matches the Plasma this PC runs and
-# installed under ~/.local as a second RDP server on its own port, for
-# the PC that serves its desktop to KRDC on the Frame. Any distribution
-# with Plasma 6 on Wayland: nothing here goes through the distribution's
-# package manager except the build dependencies, which this script names
-# when cmake can't find one. Not for the Frame: the Frame's server is
-# the package `cjf install krdpserver` builds.
+# krdpserver-embed-cursor: KDE's krdpserver telling a viewer where the
+# host's pointer is, built from the krdp release that matches the
+# Plasma this PC runs and installed under ~/.local as a second RDP
+# server on its own port, for the PC that serves its desktop to KRDC on
+# the Frame. Any distribution with Plasma 6 on Wayland: nothing here
+# goes through the distribution's package manager except the build
+# dependencies, which this script names when cmake can't find one. Not
+# for the Frame: the Frame's server is the package `cjf install
+# krdpserver` builds.
 #
 # krdp sends a viewer the pointer's shape, which the viewer draws at its
 # own pointer, so moving the mouse at the PC shows in the stream as
-# focus changes with no pointer. With the patches here, a viewer that
-# asks (KRDC with this repository's krdc-embed-cursor patch and its
-# "Remote pointer" option on, which lists the "krdpptr" channel) or
-# that advertises no pointer cache gets KWin's own pointer painted into
-# the frames and is told to draw none, so the headset sees where the
-# PC's mouse is; a viewer that draws its own pointer and does not ask
-# is served as upstream does. EmbedCursor=true in [General] of
-# ~/.config/krdpserverrc (--embed-all) does it for every viewer; this
-# script writes the key false otherwise. The stock binary ignores it.
+# focus changes with no pointer. With the patch here the server sends
+# the pointer's position as well, and a viewer that paints the shape
+# there (KRDC with this repository's krdc-remote-cursor-position
+# .patch, Local Cursor off) shows where the PC's mouse is. Any other
+# viewer is served as upstream does: the position is an RDP update
+# every client knows, and one that has no use for it drops it.
 #
-# Three patches, in the order upstream is being asked for them:
-# krdp-pointer-cache-check.patch is a fix alone (a viewer without a
-# pointer cache is refused where stock krdp crashed),
-# krdp-embed-cursor.patch, the feature, applies on top of it, and
-# krdp-embed-cursor-channel.patch lets a viewer that has a pointer
-# cache ask for the same.
+# Two patches. krdp-cursor-position.patch is upstream's draft
+# plasma/krdp!184, unchanged. krdp-pointer-cache-check.patch is a fix
+# alone, upstream since !292 and in no release yet: a viewer without
+# a pointer cache is refused where stock krdp crashed. Until
+# 2026-12-08 the server did this another way, painting the pointer
+# into the video for a viewer that asked (krdp-embed-cursor.patch and
+# krdp-embed-cursor-channel.patch, and an EmbedCursor key in
+# krdpserverrc, which nothing reads any more); the unit and the
+# directories keep that time's name.
 #
 # Two servers, not a switch: the distribution's app-org.kde.krdpserver
-# .service keeps port 3389 for viewers that draw their own pointer, and
-# the user unit this script writes, krdpserver-embed-cursor.service,
-# listens on 3390 (--port) for the one that wants the pointer in the
-# stream. A viewer picks by port; the stock unit is never touched. The
-# unit passes --plasma: this server exists for a headset, which can't
-# answer the desktop portal's prompt on the PC's screen. Both servers
-# read krdpserverrc, so users, passwords and the certificate are shared.
+# .service keeps port 3389 as it is, and the user unit this script
+# writes, krdpserver-embed-cursor.service, listens on 3390 (--port)
+# for the viewer that wants to see the pointer. A viewer picks by
+# port; the stock unit is never touched. The unit passes --plasma:
+# this server exists for a headset, which can't answer the desktop
+# portal's prompt on the PC's screen. Both servers read krdpserverrc,
+# so users, passwords and the certificate are shared.
 #
 # Under ~/.local because that is what every distribution leaves to the
 # user: no root, no package database, and no version pin to block the
-# next update. The patch changes libKRdp, not only the server, so the
+# next update. The patches change libKRdp, not only the server, so the
 # build keeps its own copy of the library in a private directory,
 # ~/.local/lib/krdpserver-embed-cursor, with a RUNPATH for it in the
 # binary (KDE_INSTALL_LIBDIR is what puts it there), so the patched
@@ -75,10 +76,10 @@
 #
 # Usage: cjf krdpd COMMAND [options]
 #   install [--port N] [--version V] [--prefix DIR] [--force]
-#           [--embed-all] [--no-verify] [--no-enable]
-#                 build krdp with the patch, install under --prefix
+#           [--no-verify] [--no-enable]
+#                 build krdp with the patches, install under --prefix
 #                 (default ~/.local), write the unit for --port
-#                 (default 3390), write EmbedCursor, then start
+#                 (default 3390), then start
 #   start         enable the unit, now and at login; open its port in
 #                 the firewall if it is closed (sudo only then)
 #   stop          disable the unit; the firewall rule stays
@@ -89,13 +90,9 @@
 #                 installed build matches the Plasma running
 #   uninstall [--no-enable]
 #                 stop, close the port, then remove the unit, the
-#                 binary, the library and the build cache;
-#                 krdpserverrc keeps EmbedCursor
+#                 binary, the library and the build cache
 #   --version V   the krdp release to build (default: the host's,
 #                 or the pinned one when that takes no patch)
-#   --embed-all   EmbedCursor=true: the pointer in the video for every
-#                 viewer, not only one that asks (asks: lists the
-#                 "krdpptr" channel, or advertises no pointer cache)
 #   --force       rebuild even when the installed version matches
 #   --no-verify   skip the signature check
 #   --no-enable   write the unit, but leave systemd and the firewall
@@ -112,7 +109,6 @@ default_port=3390
 port=
 version=
 force=0
-embed_all=0
 enable=1
 verify=1
 cache=${XDG_CACHE_HOME:-$HOME/.cache}/$name
@@ -130,7 +126,7 @@ release_keys=(
   D07BD8662C56CB291B316EB2F5675605C74E02CF # David Edmundson
   1FA881591C26B276D7A5518EEAAF29B42A678C20 # Marco Martin
 )
-# The pin: the krdp release the two patches were last made to fit and
+# The pin: the krdp release the patches were last made to fit and
 # run on (2026-11-26), with its tarball's sha256, taken after the
 # signature check. install builds it when the host's release rejects a
 # patch or doesn't build, and the sum stands in for the signature, so a
@@ -163,7 +159,6 @@ while [ $# -gt 0 ]; do
     --version) version=${2:?--version needs a release}; shift ;;
     --prefix) prefix=${2:?--prefix needs a directory}; shift ;;
     --force) force=1 ;;
-    --embed-all) embed_all=1 ;;
     --no-enable) enable=0 ;;
     --no-verify) verify=0 ;;
     -h|--help) usage; exit 0 ;;
@@ -310,7 +305,7 @@ do_start() {
   fi
   systemctl --user is-active --quiet "$name.service" \
     || die "$name.service did not stay up: journalctl --user -u $name.service"
-  say "$name.service is running on port $port; point the viewer there (KRDC: Remote pointer on in the host's settings, View > Show Local Cursor off)"
+  say "$name.service is running on port $port; point the viewer there (KRDC: Local Cursor off in the toolbar)"
   open_port
 }
 
@@ -377,7 +372,7 @@ do_uninstall() {
   rm -f "${unit:?}" "${bindir:?}/${name:?}"
   rm -rf "${libdir:?}" "${cache:?}"
   if systemd; then systemctl --user daemon-reload; fi
-  say "removed; krdpserverrc still has its EmbedCursor key, which the stock server ignores"
+  say "removed"
 }
 
 # What the build needs, by distribution family, for when cmake can't
@@ -478,10 +473,8 @@ build_release() {
   rm -rf "${cache:?}/src" "${cache:?}/build" "${cache:?}/stage"
   mkdir -p "$cache/src"
   tar -xJf "$tarball" -C "$cache/src" --strip-components=1 || die "could not unpack $tarball"
-  # The fix first: the feature is made against the source with it,
-  # and the channel against the source with the feature.
-  for p in krdp-pointer-cache-check.patch krdp-embed-cursor.patch \
-           krdp-embed-cursor-channel.patch; do
+  # The two touch different files, so neither needs the other.
+  for p in krdp-pointer-cache-check.patch krdp-cursor-position.patch; do
     apply_patch "$cache/src" "$p" "$v" || return 1
   done
 
@@ -573,7 +566,7 @@ do_install() {
 # second KRDP server, beside the distribution's on 3389; --plasma since
 # a headset can't answer the desktop portal's prompt on the PC's screen.
 [Unit]
-Description=KRDP Server with the host's pointer in the stream
+Description=KRDP Server that sends the host's pointer position
 After=plasma-core.target
 
 [Service]
@@ -587,14 +580,6 @@ UNIT
 
   if [ -e "/usr/lib/systemd/user/$name.service" ]; then
     say "a packaged copy is installed too (/usr/lib/systemd/user/$name.service); the unit in ~/.config overrides it, and the package can go (on Arch: sudo pacman -R $name)"
-  fi
-
-  local embed=false
-  [ "$embed_all" -eq 1 ] && embed=true
-  if command -v kwriteconfig6 >/dev/null; then
-    kwriteconfig6 --file krdpserverrc --group General --key EmbedCursor --type bool "$embed"
-  else
-    say "kwriteconfig6 not found: put EmbedCursor=$embed under [General] in ~/.config/krdpserverrc yourself"
   fi
 
   do_start restart

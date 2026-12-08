@@ -8,33 +8,30 @@ own, `cjf ssh` and `cjf krdpd`. The PC runs Plasma 6 on Wayland;
 
 ## `cjf krdpd`: krdpserver-embed-cursor
 
-krdpserver, KDE's RDP server, patched to paint the PC's pointer into
-the video for a viewer that asks, built from the krdp release that
-matches your Plasma and installed under `~/.local` as a second server
-beside the distribution's `krdp`, on its own port. KRdp sends a viewer
-the pointer's shape, which the viewer draws at its own pointer, so
-moving the mouse at the PC shows in the stream on the Frame only as
-focus changes. A viewer that advertises no pointer cache, which is
-what [KRDC with the kit's patch](../docs/krdc-embed-cursor.md) does when its
-"Remote pointer" option is on, is one that cannot draw shapes; upstream
-means to refuse it but checks too early and crashes on it instead,
-this build serves it with KWin painting the PC's pointer into the
-frames and the viewer told to draw none, so the headset sees where the
-PC's mouse is. A viewer with a pointer cache is served as
-upstream does. `EmbedCursor=true` in `[General]` of
-`~/.config/krdpserverrc` (`install --embed-all`; the script writes the
-key `false` otherwise) does it for every viewer; the stock server
-ignores the key. For the Frame + Deskflow + Frametop + KRDC scenario;
-any distribution with Plasma 6 on Wayland.
+krdpserver, KDE's RDP server, patched to tell a viewer where the PC's
+pointer is, built from the krdp release that matches your Plasma and
+installed under `~/.local` as a second server beside the
+distribution's `krdp`, on its own port. KRdp sends a viewer the
+pointer's shape, which the viewer draws at its own pointer, so moving
+the mouse at the PC shows in the stream on the Frame only as focus
+changes. This build sends the pointer's position as well (upstream's
+draft plasma/krdp!184), and
+[the kit's KRDC](../docs/krdc-embed-cursor.md) paints the shape
+there, so the headset sees where the PC's mouse is. Any other viewer
+is served as upstream does. Until 2026-12-08 the build painted the
+pointer into the video for a viewer that asked, with an `EmbedCursor`
+key in `krdpserverrc` and `install --embed-all`; both are gone, and
+the key, if it is still in the file, is read by nothing. The name
+`krdpserver-embed-cursor` is from that time. For the Frame + Deskflow
++ Frametop + KRDC scenario; any distribution with Plasma 6 on Wayland.
 
 Two servers, not a switch: the distribution's
-`app-org.kde.krdpserver.service` keeps port 3389 for viewers that draw
-their own pointer, and the user unit the script writes,
-`krdpserver-embed-cursor.service`, listens on 3390 for the one that
-wants the pointer in the stream. A viewer picks by port, and the stock
-unit is never touched. Both read `krdpserverrc`, so users, passwords
-and the certificate are shared, and each puts its own RDP Server icon
-in the tray.
+`app-org.kde.krdpserver.service` keeps port 3389 as it is, and the
+user unit the script writes, `krdpserver-embed-cursor.service`,
+listens on 3390 for the viewer that wants to see the pointer. A
+viewer picks by port, and the stock unit is never touched. Both read
+`krdpserverrc`, so users, passwords and the certificate are shared,
+and each puts its own RDP Server icon in the tray.
 
 ```bash
 cjf krdpd install
@@ -48,7 +45,7 @@ downloads the krdp release `krdpserver --version` reports, checks its
 signature against the Plasma release keys (fetching a missing one by
 fingerprint), applies the two patches (`krdp-pointer-cache-check.patch`,
 the fix for a crash on a viewer without a pointer cache, and
-`krdp-embed-cursor.patch`, the feature, on top of it), builds, installs
+`krdp-cursor-position.patch`, the position updates), builds, installs
 the binary and its
 private `libKRdp` under `~/.local`, writes the unit, and runs `start`.
 `--port N` picks another port, `--help` lists the rest. When a new
@@ -60,9 +57,9 @@ the distribution's development packages for Qt 6, KF6, FreeRDP 3,
 kpipewire, libei, xkbcommon, PAM and qtkeychain, plus
 extra-cmake-modules and plasma-wayland-protocols; when cmake can't
 find one, the script prints the package list for Arch, Fedora or
-Debian/Ubuntu. KRDC on the Frame then connects to the PC's port 3390
-with the host's "Remote pointer" option on, and View → Show Local
-Cursor off unless you want your own pointer drawn over the PC's.
+Debian/Ubuntu. KRDC on the Frame then connects to the PC's port 3390,
+with Local Cursor off in its toolbar unless you want the Frame's own
+pointer in place of the PC's.
 
 `start` enables the unit, now and at login; `stop` disables it; `status`
 shows the unit, the port, the firewall, and whether the installed build

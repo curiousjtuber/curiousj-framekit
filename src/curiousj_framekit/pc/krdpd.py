@@ -1,6 +1,6 @@
-"""cjf krdpd -- the PC's own krdpserver, with its pointer in the video.
+"""cjf krdpd -- the PC's own krdpserver, telling a viewer where its pointer is.
 
-    cjf krdpd install [--port N] [--version V] [--prefix DIR] [--force] [--embed-all] [--no-verify] [--no-enable]
+    cjf krdpd install [--port N] [--version V] [--prefix DIR] [--force] [--no-verify] [--no-enable]
     cjf krdpd start
     cjf krdpd stop
     cjf krdpd firewall [open|close]
@@ -10,14 +10,14 @@
 KRdp sends a viewer the pointer's shape to draw at its own pointer, so
 KRDC on the Frame never shows where the PC's mouse is. This is KDE's
 krdpserver built from the krdp release of the Plasma this PC runs,
-with the kit's three patches, installed under ~/.local as a second
-server on port 3390 beside the distribution's on 3389: it paints the
-pointer into the video for a viewer that asks, which KRDC with its
-"Remote pointer" option on does (`cjf install krdc` on the Frame).
+with the kit's two patches, installed under ~/.local as a second
+server on port 3390 beside the distribution's on 3389: it sends the
+pointer's position with its shape, and KRDC from `cjf install krdc`
+on the Frame paints the pointer there when its Local Cursor is off.
 
 install    build it, write the user unit krdpserver-embed-cursor for
            --port (default 3390), then start; run again after a Plasma
-           update. --embed-all paints the pointer for every viewer.
+           update
 start      enable the unit, now and at login, and open its port in ufw
            or firewalld when it is closed (sudo, only then)
 stop       disable the unit; the firewall rule stays
