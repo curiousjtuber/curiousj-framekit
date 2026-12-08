@@ -60,7 +60,7 @@ host = "a host with Qt before 6.10 (SteamOS 0.5.6 and earlier)"
 
 The other packages have one PKGBUILD for both: krdc keeps
 extra-cmake-modules 6.20.0, the last that takes the CMake 3.29 of
-SteamOS 0.5.6, and gamescope-panel is 3.17.0 on both.
+SteamOS 0.5.6, and gamescope-panel is 3.17.1 on both.
 
 By hand, from a checkout:
 

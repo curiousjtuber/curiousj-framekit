@@ -86,8 +86,9 @@ pre-release, so the bump to 26.12 drops them together.
 ### gamescope
 
 None now. `flat-texture-clear.patch`, ours, went upstream as
-`2fbaae9b` (2026-10-23) and is in 3.17.0, which the `gamescope-panel`
-package builds since 2026-11-26; 3.16.31 lacks it.
+`2fbaae9b` (2026-10-23) and is in 3.17.0; the `gamescope-panel`
+package builds a release with it since 2026-11-26, 3.17.1 now.
+3.16.31 lacks it.
 
 ### libfuse 2
 

@@ -8,11 +8,11 @@
 # `gamescope --backend openvr -W 3840 -H 1080` aborts before it shows
 # anything (seen on SteamOS 0.5.8, gamescope 3.16.30, 2026-11-07, and
 # 0.5.11 still ships 3.16.30; Frametop hit the same wall and
-# wrote its own compositor instead). gamescope 3.17.0 clears the
-# texture on the GPU, which needs no buffer: the kit's patch for
-# 3.16.30, upstream as 2fbaae9b. So this is 3.17.0 as it is, one
-# release ahead of the host's, until SteamOS ships it and the package
-# can go.
+# wrote its own compositor instead). gamescope clears the texture on
+# the GPU since 3.17.0, which needs no buffer: the kit's patch for
+# 3.16.30, upstream as 2fbaae9b. So this is a release as it is, 3.17.1,
+# newer than the host's, until SteamOS ships one with the fix and the
+# package can go.
 #
 # From the tag's commit, with its seven submodules pinned to the
 # commits the tag records and glm and stb fetched by meson from the
@@ -20,6 +20,11 @@
 # libdrm, PipeWire, libinput, Vulkan, the X and Wayland libraries. The
 # host's Vulkan layer, 3.16.30's, serves this gamescope too, so the
 # layer isn't built; nor are the tests and the benchmark.
+#
+# libdisplay-info is the submodule's, linked in: 3.17.1 asks for 0.4.0
+# and SteamOS 0.5.11 has 0.3.0. meson would fall back to the submodule
+# by itself; it is forced, so that a host that catches up doesn't
+# change what the package links. Its build reads hwdata's pnp.ids.
 #
 # Everything goes under ~/.local/lib/gamescope-panel. The binary stays
 # off PATH, since `gamescope` on the Frame should remain the host's;
@@ -36,7 +41,7 @@
 # src/reshade thirdparty/SPIRV-Headers` lists, and bump pkgver.
 
 pkgname=gamescope-panel
-pkgver=3.17.0
+pkgver=3.17.1
 pkgrel=1
 pkgdesc="gamescope built for ~/.local on the Steam Frame host, its VR backend starting at any size, for cjf panel"
 arch=('aarch64' 'x86_64')
@@ -46,7 +51,6 @@ depends=(
   libavif
   libcap
   libdecor
-  libdisplay-info
   libdrm
   libei
   libinput
@@ -76,10 +80,11 @@ depends=(
   xcb-util-wm
   xorg-xwayland
 )
-makedepends=(cmake git glslang meson ninja vulkan-headers wayland-protocols)
+makedepends=(cmake git glslang hwdata meson ninja vulkan-headers wayland-protocols)
 options=(!debug !lto)
-# The tag 3.17.0, and the submodule commits it records.
-_commit=e6674a98118ca7b098b98a3874b8f195ae1bf750
+# The tag 3.17.1, and the submodule commits it records, which are
+# 3.17.0's.
+_commit=1058731efb46f634d3cec0b354aa2d40ad85b5df
 source=(
   gamescope::git+https://github.com/ValveSoftware/gamescope.git#commit=$_commit
   libdisplay-info::git+https://gitlab.freedesktop.org/emersion/libdisplay-info.git#commit=c67a3e9bedb05ab61c7443704a1a107e76254595
@@ -119,7 +124,7 @@ build() {
   meson setup gamescope build \
     --prefix "$_home" --libdir lib --buildtype release \
     -Dpipewire=enabled \
-    -Dforce_fallback_for=glm,stb,libliftoff,vkroots \
+    -Dforce_fallback_for=glm,stb,libliftoff,vkroots,libdisplay-info \
     -Denable_gamescope_wsi_layer=false \
     -Denable_tests=false \
     -Dbenchmark=disabled
