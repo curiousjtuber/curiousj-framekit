@@ -66,8 +66,8 @@ class WayvrPackage(unittest.TestCase):
         self.assertEqual(item.kind, "pacman-home")
         directory = pkg.pkgbuilds_dir() / item["pkgbuild"]
         name, ver, rel, deps = pkg.pkgbuild_info(directory)
-        self.assertEqual(name, "wayvr")
-        self.assertTrue(pkg.is_snapshot(ver), ver)
+        self.assertEqual((name, ver), ("wayvr", "26.12.0"))
+        self.assertFalse(pkg.is_snapshot(ver), ver)
         self.assertEqual(item.needs, ("xwayland-satellite",))
         self.assertNotIn("xwayland-satellite", deps)
         satellite = catalog.load()["xwayland-satellite"]

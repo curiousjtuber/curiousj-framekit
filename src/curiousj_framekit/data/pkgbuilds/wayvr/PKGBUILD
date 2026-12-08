@@ -25,11 +25,12 @@
 # from the same commit: the two speak a protocol that changes with the
 # source, so a wayvrctl from another build may not connect.
 #
-# No tagged release has an aarch64 build or the Frame's controller
-# bindings, so the source is a commit of main, pinned. Built without
-# the openxr feature: SteamVR has no EXTX_overlay, so WayVR on the
-# Frame is always on OpenVR, and without it the binary needs no OpenXR
-# loader, which SteamOS doesn't have. OpenVR's library is the host's,
+# The source is the commit of the 26.12.0 tag, pinned: the first
+# release with the Frame's controller bindings, which the package took
+# from a commit of main until then. Built without the openxr feature:
+# SteamVR has no EXTX_overlay, so WayVR on the Frame is always on
+# OpenVR, and without it the binary needs no OpenXR loader, which
+# SteamOS doesn't have. OpenVR's library is the host's,
 # /usr/lib/libopenvr_api.so, from SteamVR's own package.
 #
 # cargo is mise's or rustup's, not a host package, so makedepends can't
@@ -52,17 +53,19 @@
 # or by hand, in this directory, with cargo on PATH:
 #   makepkg -f && pacman-home -U wayvr-*.pkg.tar.zst
 #
-# For a newer WayVR: set _commit and pkgver (git rev-list --count
-# gives the r), make sure the three patches still apply
+# For a newer WayVR: set _commit and pkgver (a tag's own version, or
+# from git describe between tags, v26.12.0-5-gabc1234 as
+# 26.12.0.r5.gabc1234), make sure the three patches still apply
 # (docs/patches.md says where each stands), and build. A change to a
 # patch needs its b2sum here and a pkgrel bump, which is what tells
 # pacman-home the install is outdated.
 
 pkgname=wayvr
-# As WayVR names itself in its log: Cargo.toml's version, the commit's
-# number on main and its id.
-pkgver=26.8.0.r193.gcc8843a
-pkgrel=4
+# As WayVR names itself in its log, which is git describe's answer:
+# the tag at a release, and between releases the tag, the commits
+# since and the commit's id.
+pkgver=26.12.0
+pkgrel=1
 pkgdesc="WayVR built for ~/.local on the Steam Frame host, with a virtual output of any size, and wayvrctl"
 arch=('aarch64' 'x86_64')
 url='https://github.com/wayvr-org/wayvr'
@@ -84,18 +87,19 @@ depends=(
 )
 makedepends=(clang cmake git pkgconf)
 options=(!debug !lto)
-_commit=cc8843a95a8aaf6adcd9db21b30aaf1438372ef0
+_commit=e6502bfea0f178454eb39526d12f928fac012dc5
 source=(
   wayvr::git+https://github.com/wayvr-org/wayvr.git#commit=$_commit
   wvr-screen-res.patch
   wayvr-bundled-beside-exe.patch
   wayvr-anchor-before-spawn.patch
 )
-# The git source is pinned by commit above, which is the check.
+# The git source is pinned by commit above, which is the check: the
+# one tag v26.12.0 pointed at on 2026-12-08.
 b2sums=('SKIP'
-        '5182543027716c6ddce913496897a389535fa74dff45fb7479ad35a139d664a34c4f74145f2bea7225f677c053f9492e4a182da8d11e60b1eb525c9508e537dc'
-        '5eaf73bd53f7ad21bc12a5342e8c349a135857781e2f6b7fc2ba37b2c1d61964507b93c389e8375711dc1462101d6b96da76506885227cc6994707affaa5c67e'
-        '4c9ac6bf65df81221c346242b1ccaa63eb9451c1154a84ce6a06a13e863b6c6335603a3eec8ae8189a40ea0b84fa0346faee74da88edde709ed7e52152a18165')
+        '84d9d129624e6e3fb1069d0a9082c42867432355cb52f6593977e60f086e72b016a21fa5872d518cd2befd42a4519c10923c9071d570a109f73c86a26385a36c'
+        '996e032b1184edafb2719e4887a3244b3b3866626ad27d22bc5a47bc509549f75fbfe9283f45e2135da122ba3c330194b34e4aa13081ffa3fdada8526ba627db'
+        'e474d47be55d03063d75413c47b31d26f8c78fe46c6188410165aa7fd976040fa143a0df563671f04186804598813bc08b57e8418a9aba0626f173f3bd63db36')
 
 _prefix=$HOME/.local
 _home=$_prefix/lib/wayvr

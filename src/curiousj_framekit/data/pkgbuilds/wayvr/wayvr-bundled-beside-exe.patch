@@ -5,7 +5,7 @@ registers, by the binary's path and with no directory of the package
 on PATH, so a wayvr installed in a prefix of its own found no
 xwayland-satellite and X11 apps had no server. This looks beside the
 executable first, where the package puts it. Made against wayvr main
-at cc8843a (2026-11-26). Ours, not upstream.
+at cc8843a (2026-11-26), remade for 26.12.0. Ours, not upstream.
 
 diff --git a/wayvr/src/backend/wayvr/client.rs b/wayvr/src/backend/wayvr/client.rs
 index 392324d..a9dc62b 100644

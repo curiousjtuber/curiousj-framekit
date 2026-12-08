@@ -7,7 +7,8 @@ wvr_screen_res: [w, h] (default the old size, clamped to 640x480 and
 when the output is made, and a 2160p preset to the launcher, whose
 presets ended at 1440p. Set it in a file of its own under
 ~/.config/wayvr/conf.d, e.g. { "wvr_screen_res": [6400, 2160] }.
-Made against wayvr main at cc8843a (2026-11-26). Ours, not upstream.
+Made against wayvr main at cc8843a (2026-11-26), remade for 26.12.0.
+Ours, not upstream.
 
 diff --git a/dash-frontend/assets/gui/view/app_launcher.xml b/dash-frontend/assets/gui/view/app_launcher.xml
 index 831f9fc..a3e0f9a 100644
@@ -34,10 +35,10 @@ index af1ccd1..6eaf8fa 100644
  			AppResMode::Res1080 => 1920 * 1080,
  			AppResMode::Res720 => 1280 * 720,
 diff --git a/wayvr/src/backend/wayvr/mod.rs b/wayvr/src/backend/wayvr/mod.rs
-index 0899fd5..7cdb7b5 100644
+index d47ed55..400f347 100644
 --- a/wayvr/src/backend/wayvr/mod.rs
 +++ b/wayvr/src/backend/wayvr/mod.rs
-@@ -277,7 +277,13 @@ impl WvrServerState {
+@@ -283,7 +283,13 @@ impl WvrServerState {
  
          let mode = Mode {
              refresh: dummy_milli_hz,
@@ -53,10 +54,10 @@ index 0899fd5..7cdb7b5 100644
  
          let _global = output.create_global::<Application>(&dh);
 diff --git a/wlx-common/src/config.rs b/wlx-common/src/config.rs
-index aea3b94..acead70 100644
+index 784643a..f912f70 100644
 --- a/wlx-common/src/config.rs
 +++ b/wlx-common/src/config.rs
-@@ -231,6 +231,7 @@ pub enum AppCompositorMode {
+@@ -241,6 +241,7 @@ pub enum AppCompositorMode {
  
  #[derive(Debug, Serialize, Deserialize, Clone, Copy, Eq, PartialEq, EnumString, VariantNames, AsRefStr)]
  pub enum AppResMode {
@@ -64,7 +65,7 @@ index aea3b94..acead70 100644
  	Res1440,
  	Res1080,
  	Res720,
-@@ -319,6 +320,10 @@ const fn def_max_height() -> u16 {
+@@ -329,6 +330,10 @@ const fn def_max_height() -> u16 {
  	1440
  }
  
@@ -75,7 +76,7 @@ index aea3b94..acead70 100644
  #[derive(Deserialize, Serialize)]
  pub struct GeneralConfig {
  	#[serde(default = "def_theme_path")]
-@@ -450,6 +455,11 @@ pub struct GeneralConfig {
+@@ -460,6 +465,11 @@ pub struct GeneralConfig {
  	#[serde(default = "def_max_height")]
  	pub screen_max_height: u16,
  

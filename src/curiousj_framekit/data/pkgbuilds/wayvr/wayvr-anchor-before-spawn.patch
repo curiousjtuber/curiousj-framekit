@@ -16,10 +16,10 @@ they open after a show/hide. The anchor is placed once, for an app or
 screen window, a toggled or reset overlay, the dashboard, or a set
 being shown, and only from a pose that has arrived: a toast at
 startup runs the same code before the first pose and must not count.
-Ours, not upstream.
+Remade for 26.12.0. Ours, not upstream.
 
 diff --git a/wayvr/src/windowing/manager.rs b/wayvr/src/windowing/manager.rs
-index 92d66b7..bcad564 100644
+index 223c1b6..cbbfefd 100644
 --- a/wayvr/src/windowing/manager.rs
 +++ b/wayvr/src/windowing/manager.rs
 @@ -82,6 +82,9 @@ pub struct OverlayWindowManager<T> {
@@ -40,7 +40,7 @@ index 92d66b7..bcad564 100644
          };
  
          if headless {
-@@ -233,6 +237,7 @@ where
+@@ -234,6 +238,7 @@ where
                  self.switch_to_set(app, maybe_set, false);
              }
              OverlayTask::ResetOverlay(sel) => {
@@ -48,7 +48,7 @@ index 92d66b7..bcad564 100644
                  if let Some(o) = self.mut_by_selector(&sel) {
                      let was_active = o.config.is_active();
                      o.config.activate(app, true);
-@@ -259,6 +264,7 @@ where
+@@ -260,6 +265,7 @@ where
                      return Ok(());
                  };
  
@@ -56,7 +56,7 @@ index 92d66b7..bcad564 100644
                  let o = &mut self.overlays[id];
  
                  match mode {
-@@ -296,6 +302,8 @@ where
+@@ -297,6 +303,8 @@ where
                  self.set_edit_mode(!self.edit_mode, app)?;
              }
              OverlayTask::ToggleDashboard => {
@@ -65,7 +65,7 @@ index 92d66b7..bcad564 100644
                  if let Some(overlay) =
                      self.mut_by_selector(&OverlaySelector::Name(DASH_NAME.into()))
                  {
-@@ -1469,6 +1477,12 @@ impl<T> OverlayWindowManager<T> {
+@@ -1470,6 +1478,12 @@ impl<T> OverlayWindowManager<T> {
              .unwrap(); // IdAssigned not expected to fail
  
          if !shown && show_on_spawn {
@@ -78,7 +78,7 @@ index 92d66b7..bcad564 100644
              log::debug!("activating {name} due to show_on_spawn");
              self.overlays[oid]
                  .config
-@@ -1615,6 +1629,11 @@ impl<T> OverlayWindowManager<T> {
+@@ -1616,6 +1630,11 @@ impl<T> OverlayWindowManager<T> {
              return;
          }
  
@@ -90,7 +90,7 @@ index 92d66b7..bcad564 100644
          self.save_active_states();
  
          if let Some(new_set) = new_set {
-@@ -1670,10 +1689,27 @@ impl<T> OverlayWindowManager<T> {
+@@ -1671,10 +1690,27 @@ impl<T> OverlayWindowManager<T> {
          }
      }
  
