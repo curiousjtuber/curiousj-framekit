@@ -1,23 +1,28 @@
 # KRDC with the Remote pointer option
 
 KRDC, KDE's RDP and VNC client, with one option added per RDP host:
-"Remote pointer: painted into the video by the server". It is the
-viewer side
+"Remote pointer: drawn into the picture by the remote computer". It is
+the viewer side
 of [the PC's krdpserver-embed-cursor](../pc/README.md): a headset that
 watches a PC's desktop wants to see where the PC's mouse is, and KRdp
 sends only the pointer's shape, for the viewer to draw at its own
 pointer. RDP has no flag for "paint it for me". What it has is the
-pointer capability set, where a client says how many pointer shapes it
-can cache. With the option on, KRDC advertises none, which says it
-cannot draw shapes; stock KRdp means to refuse such a client but
-checks before the client's capabilities arrive and crashes on it
-instead, the patched KRdp paints its own pointer into the video for it.
-Off, the client is upstream's exactly.
+list of static virtual channels a client asks for when it connects,
+which a server reads and otherwise ignores for names it does not
+know. With the option on, KRDC lists one named `krdpptr`; nothing is
+sent on it, listing it is the request. The patched KRdp paints its own
+pointer into the video for that client, and any other server serves
+it as usual. Off, the client is upstream's exactly.
 
-Both patches are meant for upstream, KRdp and KRDC, so they stay
-small: one preference and one condition on each side, no new protocol.
-The server's part is harmless alone, since nothing sends it a zero
-until the client's lands. Until then the kit builds the client, two
+Until 2026-12-08 the option asked another way, by advertising no
+pointer cache, which says the client cannot draw shapes. The patched
+KRdp still answers that, but a KRdp without the patches refuses such
+a client, and releases up to 6.8 crash on it, so the option was safe
+only against a server known to be patched.
+
+The patches are meant for upstream, KRdp and KRDC, so they stay
+small: one preference on the client, one condition on the server, and
+a channel name between them. Until then the kit builds the client, two
 ways from one patch. On the Frame it is the `krdc` catalog item, a
 package for `~/.local` from the kit's PKGBUILD
 (`src/curiousj_framekit/data/pkgbuilds/krdc/`), like Emacs:
@@ -93,13 +98,14 @@ and qtkeychain, plus extra-cmake-modules; when cmake can't find one,
 the script prints the package list for Arch, Fedora or Debian/Ubuntu.
 
 Then, in the PC's host entry (port 3390), Settings → Remote pointer →
-Painted into the video by the server, and View → Show Local Cursor off
-unless you want your own pointer drawn over the PC's. The server's
-journal (`journalctl --user -u krdpserver-embed-cursor.service`) says
-"Client has no pointer cache, the host's pointer goes into the video"
-for the connection. Against the stock server on 3389 the option
-brings the server down (krdp 6.8 evicts from an empty pointer cache),
-so leave it off for that entry; other servers are untested.
+Drawn into the picture by the remote computer (if the server supports
+it), and View → Show Local Cursor off unless you want your own pointer
+drawn over the PC's. The
+server's journal (`journalctl --user -u krdpserver-embed-cursor.service`)
+says "Client asked for the host's pointer in the video" for the
+connection. Against the stock server on 3389 the option does nothing:
+KRdp 6.8.4 serves the client as it does with the option off. Other
+servers are untested.
 
 After a KDE Gear update on the PC, `install` again builds the release
 the script names; `--version` builds another, as long as the patch

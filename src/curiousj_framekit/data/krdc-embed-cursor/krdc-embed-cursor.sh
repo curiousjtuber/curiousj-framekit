@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
-# krdc-embed-cursor: KDE's KRDC with a "Remote pointer: painted into the
-# video by the server" option per host (krdc-embed-cursor.patch), built
+# krdc-embed-cursor: KDE's KRDC with a "Remote pointer: drawn into the
+# picture by the remote computer" option per host
+# (krdc-embed-cursor.patch), built
 # from a KRDC release and installed under ~/.local, on the PC and on the
 # Frame alike. Any distribution with KDE Frameworks 6 and FreeRDP 3;
 # SteamOS as it is: the two build dependencies it lacks, extra-cmake-
@@ -10,9 +11,10 @@
 #
 # KRdp sends a viewer the pointer's shape to draw at its own pointer, so
 # a viewer that only watches never sees where the host's mouse is. With
-# the option on, KRDC advertises no pointer cache, and a KRdp built with
-# the PC's script (`cjf krdpd`) paints its own pointer into the video for
-# that connection. Off, the client is upstream's exactly.
+# the option on, KRDC lists a channel named "krdpptr" among those it
+# wants, and a KRdp built with the PC's script (`cjf krdpd`) paints its
+# own pointer into the video for that connection; any other server
+# ignores the channel. Off, the client is upstream's exactly.
 #
 # The build lives in ~/.local/lib/krdc-embed-cursor, a prefix of its
 # own: KRDC's RDP and VNC backends are Qt plugins that Qt finds only
@@ -340,7 +342,7 @@ do_install() {
   write_desktop_entry
   carry_flatpak_config
   say "$launcher runs it; the menu's KRDC is now this one"
-  say "for a host, in its settings: Remote pointer > Painted into the video by the server (and View > Show Local Cursor off, unless you want your own pointer over it)"
+  say "for a host, in its settings: Remote pointer > Drawn into the picture by the remote computer (if the server supports it); and View > Show Local Cursor off, unless you want your own pointer over it)"
 }
 
 do_status() {

@@ -1,0 +1,72 @@
+krdpserver paints the host's pointer into the video for a client that
+asks for it by name, and not only for one without a pointer cache.
+KRDC's "Remote pointer" option once asked by advertising no pointer
+cache, which krdp-embed-cursor.patch answers; but a KRdp without that
+patch refuses such a client, and a release without krdp-pointer-
+cache-check.patch crashes on it, so the option was only safe against
+a server known to have both. A client now asks by listing a static
+virtual channel, "krdpptr", among the channels it wants: nothing is
+sent on it, joining it is the request, and a server that does not know
+the name ignores it. On activation the connection notes a client that
+joined, and it is served as the one without a pointer cache is. The
+capability exchange has no other room for it: FreeRDP rejects a
+capability set it does not know, and its client answers the server's
+Demand Active with no callback in between.
+
+This is the commit proposed to upstream KRdp (branch
+embed-cursor-channel of curiousj/krdp on invent.kde.org, made against
+master on top of krdp-embed-cursor.patch's), unchanged; it applies to
+krdp 6.8.3 and 6.8.4 with offsets.
+
+diff --git a/src/RdpConnection.cpp b/src/RdpConnection.cpp
+index 1b814f1..41fc16b 100644
+--- a/src/RdpConnection.cpp
++++ b/src/RdpConnection.cpp
+@@ -45,6 +45,10 @@ namespace fs = std::filesystem;
+ namespace KRdp
+ {
+ 
++// The static virtual channel a client lists to have the host's pointer painted
++// into the video. Channel names are at most seven characters.
++static constexpr char embeddedCursorChannelName[] = "krdpptr";
++
+ /**
+  * Create the "sam" file used by FreeRDP for reading username and password
+  * information. It hashes the password in the appropriate format and writes that
+@@ -672,6 +676,14 @@ bool RdpConnection::onActivate()
+         d->clientNeedsEmbeddedCursor = true;
+     }
+ 
++    // A client that can draw pointer shapes asks for the same by listing this
++    // static virtual channel among the ones it wants. Nothing is sent on it;
++    // a server that does not know the name ignores it, so asking is safe.
++    if (WTSIsChannelJoinedByName(d->peer, embeddedCursorChannelName)) {
++        qCInfo(KRDP) << "Client asked for the host's pointer in the video";
++        d->clientNeedsEmbeddedCursor = true;
++    }
++
+     setState(State::Activated);
+ 
+     if (!d->qualitySeeded) {
+diff --git a/src/RdpConnection.h b/src/RdpConnection.h
+index ac464c7..7b50639 100644
+--- a/src/RdpConnection.h
++++ b/src/RdpConnection.h
+@@ -106,11 +106,13 @@ public:
+     NetworkDetection *networkDetection() const;
+ 
+     /**
+-     * Whether the client advertised no pointer cache in its capabilities.
++     * Whether the host's pointer has to be painted into the video for the
++     * client.
+      *
+-     * Such a client cannot draw pointer shapes of its own, so the host's
+-     * pointer has to be painted into the video for it. Known once the
+-     * connection is Activated.
++     * That is so for a client that advertised no pointer cache in its
++     * capabilities, which cannot draw pointer shapes of its own, and for one
++     * that asked for it by joining the "krdpptr" static virtual channel.
++     * Known once the connection is Activated.
+      */
+     bool clientNeedsEmbeddedCursor() const;
+ 

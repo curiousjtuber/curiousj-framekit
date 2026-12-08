@@ -10,19 +10,22 @@
 #
 # krdp sends a viewer the pointer's shape, which the viewer draws at its
 # own pointer, so moving the mouse at the PC shows in the stream as
-# focus changes with no pointer. With krdp-embed-cursor.patch, a viewer
-# that advertises no pointer cache (KRDC with this repository's
-# krdc-embed-cursor patch and its "Remote pointer" option on) gets KWin's
-# own pointer painted into the frames and is told to draw none, so the
-# headset sees where the PC's mouse is; a viewer that draws its own
-# pointer is served as upstream does. EmbedCursor=true in [General] of
+# focus changes with no pointer. With the patches here, a viewer that
+# asks (KRDC with this repository's krdc-embed-cursor patch and its
+# "Remote pointer" option on, which lists the "krdpptr" channel) or
+# that advertises no pointer cache gets KWin's own pointer painted into
+# the frames and is told to draw none, so the headset sees where the
+# PC's mouse is; a viewer that draws its own pointer and does not ask
+# is served as upstream does. EmbedCursor=true in [General] of
 # ~/.config/krdpserverrc (--embed-all) does it for every viewer; this
 # script writes the key false otherwise. The stock binary ignores it.
 #
-# Two patches, in the order upstream is being asked for them:
+# Three patches, in the order upstream is being asked for them:
 # krdp-pointer-cache-check.patch is a fix alone (a viewer without a
-# pointer cache is refused where stock krdp crashed), and
-# krdp-embed-cursor.patch, the feature, applies on top of it.
+# pointer cache is refused where stock krdp crashed),
+# krdp-embed-cursor.patch, the feature, applies on top of it, and
+# krdp-embed-cursor-channel.patch lets a viewer that has a pointer
+# cache ask for the same.
 #
 # Two servers, not a switch: the distribution's app-org.kde.krdpserver
 # .service keeps port 3389 for viewers that draw their own pointer, and
@@ -91,8 +94,8 @@
 #   --version V   the krdp release to build (default: the host's,
 #                 or the pinned one when that takes no patch)
 #   --embed-all   EmbedCursor=true: the pointer in the video for every
-#                 viewer, not only one that asks (asks: advertises no
-#                 pointer cache)
+#                 viewer, not only one that asks (asks: lists the
+#                 "krdpptr" channel, or advertises no pointer cache)
 #   --force       rebuild even when the installed version matches
 #   --no-verify   skip the signature check
 #   --no-enable   write the unit, but leave systemd and the firewall
@@ -475,8 +478,10 @@ build_release() {
   rm -rf "${cache:?}/src" "${cache:?}/build" "${cache:?}/stage"
   mkdir -p "$cache/src"
   tar -xJf "$tarball" -C "$cache/src" --strip-components=1 || die "could not unpack $tarball"
-  # The fix first: the feature is made against the source with it.
-  for p in krdp-pointer-cache-check.patch krdp-embed-cursor.patch; do
+  # The fix first: the feature is made against the source with it,
+  # and the channel against the source with the feature.
+  for p in krdp-pointer-cache-check.patch krdp-embed-cursor.patch \
+           krdp-embed-cursor-channel.patch; do
     apply_patch "$cache/src" "$p" "$v" || return 1
   done
 

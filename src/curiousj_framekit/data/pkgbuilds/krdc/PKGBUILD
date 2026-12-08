@@ -1,5 +1,5 @@
 # KRDC, KDE's RDP and VNC client, with the kit's "Remote pointer:
-# painted into the video by the server" option
+# drawn into the picture by the remote computer" option
 # (krdc-embed-cursor.patch, the same file the PC's build script
 # applies), built for ~/.local on the Steam Frame host, in place of the
 # Flathub flatpak.
@@ -81,7 +81,7 @@
 
 pkgname=krdc
 pkgver=26.08.3
-pkgrel=8
+pkgrel=10
 pkgdesc='KRDC, RDP and VNC, with the "Remote pointer" option, built for ~/.local on the Steam Frame host'
 arch=('aarch64' 'x86_64')
 url='https://apps.kde.org/krdc'
@@ -168,7 +168,7 @@ b2sums=('5d340d03d4b99d00722ae7d60f51602ae825f5eec7fa1d64046190c72ed770e7c63b7c3
         '0b015168caa68647dd422fbc6abca8d8bcaf738c5e4e08c456f5349f65b1f967f14f630e5b5b67f5f9c7d4fe67adaeb79eeef385dc795c33d792457e5cad7c32'
         '86288fa7cbf257eadcf53c5ee0aa63d07539848418754c22e9ed494d8564f9229e58a1a5f6077bd5927ebe2b1fa96b754ba81bc2aaaf39c4f7a646e30f292762'
         'bf009ccf979ae9de21876d604a6887c848e50e8eed086033e04320cf424a26ac102556bd56db860c5115297252105100b870db051060405fd0fb270b9fb9e693'
-        'e5cba5b301d8c3a6b22aa316ffb989dab36eadb824700fa6df8495c3cdc97e263259f6f394e4a6d236838850390c8c7f7425543274a5ccb481bb6d816901d11e')
+        '718aa0f57e121da88cf759086c7bcc8be144b7cd9172e215a0740426cc2b173cf2901d1b3d851e624ad38155e3c0fdca24bc91dd68f67d78b4d777493fb8edec')
 
 _prefix=$HOME/.local
 _home=$_prefix/lib/krdc-embed-cursor

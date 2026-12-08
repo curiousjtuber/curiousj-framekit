@@ -62,9 +62,9 @@ stream shows one monitor.
   there.
 - **The PC's pointer.** KRdp sends KRDC the pointer's shape, drawn at
   the Frame's own pointer, so a mouse moved at the PC shows only as
-  focus changes. Two patches fix that, one on each side, both meant
-  for upstream. The kit's KRDC has a per-host option, "Remote pointer:
-  painted into the video by the server", and the PC's patched
+  focus changes. Patches on each side fix that, all meant for
+  upstream. The kit's KRDC has a per-host option, "Remote pointer:
+  drawn into the picture by the remote computer", and the PC's patched
   krdpserver, a second server on port 3390 beside the stock one on
   3389, paints its pointer into the video for a client that asks.
   Turn off KRDC's View → Show Local Cursor unless you want your own
