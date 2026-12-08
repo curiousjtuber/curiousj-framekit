@@ -28,7 +28,8 @@ searchable from the same tool.
   last paru release linking .so.14 was eighteen months old. That is what
   brought `pkgbuilds/frame/pacman`: pacman 7 built for the prefix, whose
   compiled-in defaults are pacman-home's paths, which skips the ldconfig
-  run that fails on the read-only root, and which reads no system hooks.
+  run that fails as a user under fakeroot, and which reads no system
+  hooks.
   pacman-home runs it now, and it stays.
 - **The two homeify rules for Rust** came from paru's PKGBUILD: the
   rpath in `RUSTFLAGS`, since rustc ignores `LDFLAGS`, and a makedepends

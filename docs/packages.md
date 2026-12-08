@@ -195,9 +195,14 @@ SteamOS 0.5.7. Until then the host had 6.1 with libalpm 14, and the kit
 carried a pacman 7 of its own under `~/.local/lib/pacman/bin`, for its
 libalpm and for compiled-in paths; it went on 2026-11-06, once the host
 caught up ([home-packages.md](home-packages.md)). The ldconfig run the
-host's pacman attempts after every transaction fails on the read-only
-root and says so (`error: command failed to execute correctly`); the
-transaction is done by then.
+host's pacman attempts after every transaction fails and says so
+(`ldconfig: Can't create temporary cache file /etc/ld.so.cache~:
+Permission denied`, then `error: command failed to execute
+correctly`). `pacman-home` runs pacman under fakeroot, which makes
+pacman think it is root, but ldconfig still runs as you and can't
+write in `/etc`. The transaction is done by then, and nothing is
+lost: that cache lists the system's library directories, and these
+packages find their libraries under `~/.local` by RUNPATH.
 
 After a SteamOS update, `cjf installed` says which package lost a host
 library, by `ldd` over its programs and libraries, and `cjf update`

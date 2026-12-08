@@ -52,11 +52,14 @@ pulls a /usr package from them to satisfy a dependency.
 The pacman run is the host's: 7.1 with libalpm 16 since SteamOS 0.5.7
 (6.1 before, which is why the kit carried a pacman 7 of its own under
 ~/.local until then; dropped on 2026-11-06). The ldconfig run it
-attempts after every transaction fails on the read-only root and says
-so; the transaction is done by then. When a SteamOS update takes a
-library from under a package here (0.5.7 bumped gpgme's and libxml2's
-sonames), `cjf installed` shows the package as outdated, by ldd over
-its programs and libraries, for `cjf update` to rebuild. This database
+attempts after every transaction fails and says so: under fakeroot
+ldconfig is still you, and can't write the cache in root's /etc. The
+transaction is done by then, and the cache lists only the system's
+library directories, which these packages don't use. When a SteamOS
+update takes a library from under a package here (0.5.7 bumped
+gpgme's and libxml2's sonames), `cjf installed` shows the package as
+outdated, by ldd over its programs and libraries, for `cjf update` to
+rebuild. This database
 knows only what it installed itself, so for -U the package's dependencies are checked
 against the host's database and the satisfied ones are passed as
 --assume-installed; a dependency the host lacks is still an error.
