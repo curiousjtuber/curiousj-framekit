@@ -1,0 +1,66 @@
+krdp: ignore a pointer move to where the viewer's pointer already is
+
+Ours, not sent yet; branch ignore-repeated-move of ~/src/krdp has it
+as a commit on upstream's master. A fix alone: it needs neither of
+the position patches and stock krdp has the fault too.
+
+Microsoft's client for macOS ("Windows App") sends move events with
+its pointer's unchanged position while that pointer is at rest in
+the window and the PC's mouse is moved; going by their timing in the
+server's log, one for each new pointer shape it is sent. krdp passed
+each on, which put the PC's pointer back where the Mac had it: with
+a Mac connected, the pointer jumped back every now and then while
+the mouse was moved at the PC.
+
+A move to the position the viewer last reported carries nothing new,
+so it is dropped. A click or a wheel turn still brings the pointer
+to where the viewer's is.
+
+Made against krdp 6.8.4; applies to 6.8.3 as it is.
+
+--- a/src/InputHandler.cpp
++++ b/src/InputHandler.cpp
+@@ -8,6 +8,8 @@
+ #include <QMetaObject>
+ #include <QSet>
+ 
++#include <optional>
++
+ #include <xkbcommon/xkbcommon.h>
+ 
+ #include "PeerContext_p.h"
+@@ -66,7 +68,7 @@
+ public:
+     RdpConnection *session;
+     rdpInput *input;
+-    QPointF lastMousePosition;
++    std::optional<QPointF> lastMousePosition;
+     // Keycodes the client currently holds, so they can be released if a key-release
+     // is lost and the client re-synchronizes its keyboard state.
+     QSet<quint32> pressedKeys;
+@@ -113,6 +115,14 @@
+ {
+     QPointF position = QPointF(x, y);
+ 
++    // A client may send a move to where its pointer already is: Microsoft's
++    // client for macOS does when the cursor's shape changes. That says nothing
++    // new, but passed on it would put the cursor back there after something
++    // else moved it, another client or the session's own mouse.
++    if (flags == PTR_FLAGS_MOVE && position == d->lastMousePosition) {
++        return true;
++    }
++
+     // Track last known mouse position for wheel events from clients
+     // that send (0,0) as the position (e.g. Microsoft Remote Desktop)
+     if (flags & PTR_FLAGS_MOVE) {
+@@ -130,8 +140,8 @@
+ 
+     if (flags & PTR_FLAGS_WHEEL || flags & PTR_FLAGS_HWHEEL) {
+         // Use last known mouse position if the client sends (0,0)
+-        if (position.isNull() && !d->lastMousePosition.isNull()) {
+-            position = d->lastMousePosition;
++        if (position.isNull() && d->lastMousePosition) {
++            position = *d->lastMousePosition;
+         }
+         auto axis = flags & WheelRotationMask;
+         if (axis & PTR_FLAGS_WHEEL_NEGATIVE) {

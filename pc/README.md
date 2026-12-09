@@ -48,11 +48,13 @@ with what follows it; under `cjf --check` only `status` and a bare
 `firewall` run.) It
 downloads the krdp release `krdpserver --version` reports, checks its
 signature against the Plasma release keys (fetching a missing one by
-fingerprint), applies the three patches
+fingerprint), applies the four patches
 (`krdp-pointer-cache-check.patch`, the fix for a crash on a viewer
 without a pointer cache, `krdp-cursor-position.patch`, the position
-updates, and `krdp-cursor-position-own-moves.patch`, which keeps a
-viewer's own mouse movement from being sent back to it), builds, installs
+updates, `krdp-cursor-position-own-moves.patch`, which keeps a
+viewer's own mouse movement from being sent back to it, and
+`krdp-repeated-move.patch`, which stops a Mac viewer from pulling the
+PC's pointer back to its own), builds, installs
 the binary and its
 private `libKRdp` under `~/.local`, writes the unit, and runs `start`.
 `--port N` picks another port, `--help` lists the rest. When a new
