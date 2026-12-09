@@ -12,8 +12,22 @@ only two logs, the running launch's and the one before, so two launches
 that played nothing push every song out of reach; PlayerData.dat has the
 play counts for every song but no dates. --record copies the songs in
 the two logs into ~/.local/state/curiousj-framekit/beat-saber-songs.tsv,
-keeping what is there, and the plain run shows that file and the two
-logs together, the last N launches that played a song (default 2). To
+and the plain run shows that file and the two logs together: the last
+launches that played a song, at least 2 of them and as many more as it
+takes to show 15 songs. --record keeps the history the same way, at
+least 15 launches and 150 songs, and drops the launches before those.
+The four numbers are in the kit's config file,
+~/.config/curiousj-framekit/config.toml:
+
+  [beat-saber-recent]
+  show_sessions = 2
+  show_songs = 15
+  keep_sessions = 15
+  keep_songs = 150
+
+A 0 leaves that number out of the count; with both of a pair at 0,
+every launch is shown, or the history is never trimmed. -n N shows the
+last N launches whatever they hold, --all every one recorded. To
 record every launch, set this in the game's Properties > Launch Options
 in Steam, which runs the hook before and after the game, so a launch is
 kept even when its own hook was missed:
@@ -51,6 +65,8 @@ APPID = 620980
 SONG_LINE = re.compile(r"^\[(\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d)\] (.*) \[BeatmapLevel:.*$")
 CUSTOM = re.compile(r"^custom_level_[0-9a-f]+ \((.*)\)$")
 OLD_HIST = Path.home() / ".local/state/steam-frame-utils/beat-saber-songs.tsv"
+SECTION = "beat-saber-recent"
+DEFAULTS = {"show_sessions": 2, "show_songs": 15, "keep_sessions": 15, "keep_songs": 150}
 
 
 def data_dir(home: Path | None = None) -> Path:
@@ -101,23 +117,42 @@ def read_history(*paths: Path) -> list[str]:
     return out
 
 
-def display(lines: list[str], n: int) -> str:
-    """The last n launches (0 for all), grouped as sessions."""
+def minimum(key: str) -> int:
+    """One of the section's numbers from the config file, or its
+    default."""
+    value = config.get(SECTION, key, DEFAULTS[key])
+    if type(value) is not int or value < 0:
+        raise cmdline.Error(f"[{SECTION}] {key} in {cmdline.tilde(config.config_path())} "
+                            f"is {value!r}; it takes a whole number, 0 or more")
+    return value
+
+
+def newest(lines: list[str], sessions: int, songs: int) -> list[str]:
+    """The lines, sorted and each once, of the last launches: at least
+    `sessions` of them and at least `songs` songs. Both 0 is every
+    line."""
     lines = sorted(set(lines))
-    launches = []
-    for line in lines:
-        key = line.split("\t", 1)[0]
-        if not launches or launches[-1] != key:
-            launches.append(key)
-    start = launches[-n] if n and n < len(launches) else launches[0]
+    if not sessions and not songs:
+        return lines
+    launches = 0
+    prev = None
+    for i in range(len(lines) - 1, -1, -1):
+        key = lines[i].split("\t", 1)[0]
+        if key != prev:
+            # lines[i + 1:] is whole launches; one more only if short
+            if launches >= sessions and len(lines) - 1 - i >= songs:
+                return lines[i + 1:]
+            launches += 1
+            prev = key
+    return lines
+
+
+def display(lines: list[str], sessions: int, songs: int = 0) -> str:
+    """The last launches, as newest() picks them, grouped as sessions."""
     out = []
     prev = None
-    showing = False
-    for line in lines:
+    for line in newest(lines, sessions, songs):
         key, at, name = (line.split("\t", 2) + ["", ""])[:3]
-        if not showing and key != start:
-            continue
-        showing = True
         if key != prev:
             if prev is not None:
                 out.append("")
@@ -164,7 +199,8 @@ def install_hook(hook: str) -> int:
 def record(directory: Path) -> None:
     hist = history_path()
     hist.parent.mkdir(parents=True, exist_ok=True)
-    lines = sorted(set(read_history(hist, OLD_HIST) + songs_from_logs(directory)))
+    lines = newest(read_history(hist, OLD_HIST) + songs_from_logs(directory),
+                   minimum("keep_sessions"), minimum("keep_songs"))
     fd, tmp = tempfile.mkstemp(prefix=hist.name + ".", dir=hist.parent)
     with os.fdopen(fd, "w") as f:
         f.write("".join(ln + "\n" for ln in lines))
@@ -172,16 +208,17 @@ def record(directory: Path) -> None:
 
 
 @click.command(cls=cmdline.Command, help=__doc__)
-@click.option("-n", "count", type=int, default=2, help="The last N launches (default 2).")
+@click.option("-n", "count", type=int, default=None,
+              help="The last N launches, whatever they hold.")
 @click.option("--all", "all_", is_flag=True, help="Every launch recorded.")
 @click.option("--record", "do_record", is_flag=True,
               help="Record the two logs' songs into the history.")
 @click.option("--install-hook", "do_install", is_flag=True,
               help="Set the launch options through Steam.")
 @pass_options
-def cli(opts: Options, count: int, all_: bool, do_record: bool, do_install: bool) -> int:
+def cli(opts: Options, count: int | None, all_: bool, do_record: bool, do_install: bool) -> int:
     where.require_host("beat-saber-recent")
-    if count < 1:
+    if count is not None and count < 1:
         raise click.UsageError("-n takes a number of launches")
     if do_install:
         return install_hook(hook_for(own_path()))
@@ -195,7 +232,12 @@ def cli(opts: Options, count: int, all_: bool, do_record: bool, do_install: bool
     if not lines:
         print("no songs: none in the Unity logs, none recorded (see --help)")
         return 0
-    print(display(lines, 0 if all_ else count))
+    if all_:
+        print(display(lines, 0))
+    elif count is not None:
+        print(display(lines, count))
+    else:
+        print(display(lines, minimum("show_sessions"), minimum("show_songs")))
     return 0
 
 

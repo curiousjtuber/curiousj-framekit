@@ -58,7 +58,7 @@ release, run it once, then update.
 | `cjf ssh [shell [COMMAND...]]\|setup\|status` | on a PC: a shell on the Frame, or one command there, under waypipe, so its windows open on the PC (`cjf ssh shell bsmanager`); `setup` makes the ssh key, copies it to the Frame and installs the kit there when it is missing; `status` says what the Frame has |
 | `cjf krdpd install\|start\|stop\|firewall\|status\|uninstall` | on a PC: the PC's own krdpserver with its pointer in the video, a second server on port 3390 ([pc/README.md](pc/README.md)) |
 | `pacman-home` | pacman for the packages under `~/.local`: `-Q`, `-U`, `-R`, `check`, `outdated`, `relocate`, `keyring` |
-| `beat-saber-recent` | the songs Beat Saber played in its recent launches; `--install-hook` sets the launch options that record every launch |
+| `beat-saber-recent` | the songs Beat Saber played in its recent launches, at least 2 launches and 15 songs, from a history of at least 15 launches and 150 songs (`show_sessions`, `show_songs`, `keep_sessions`, `keep_songs` under `[beat-saber-recent]` in the config file); `--install-hook` sets the launch options that record every launch |
 | `bsmanager` | BSManager on the Frame in a window on a Linux PC, through waypipe |
 
 The global options go first: `cjf --check install emacs` says what
@@ -140,7 +140,7 @@ by their own installers.
 |---|---|
 | `~/.local/bin` | `cjf`, `curiousj-framekit`, `pacman-home`, `beat-saber-recent`, `bsmanager`, uv's and mise's commands |
 | `~/.local/share/curiousj-framekit/` | `init.sh` and the completion files, `shims/podman` |
-| `~/.config/curiousj-framekit/config.toml` | the choices: the software cursor, the RDP port |
+| `~/.config/curiousj-framekit/config.toml` | the choices: the software cursor, the RDP port, how much `beat-saber-recent` shows and keeps |
 | `~/.local/state/curiousj-framekit/` | the Beat Saber song history, what `after-update` last saw |
 | `~/.bashrc`, `~/.zshrc`, `~/.distroboxrc` | one marked block each, which `cjf init` keeps |
 
