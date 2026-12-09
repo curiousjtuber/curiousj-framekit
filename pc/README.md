@@ -6,7 +6,7 @@ command of the Frame's is sent there over ssh, and two are the PC's
 own, `cjf ssh` and `cjf krdpd`. The PC runs Plasma 6 on Wayland;
 `cjf krdpd` builds on any distribution.
 
-## `cjf krdpd`: krdpserver-embed-cursor
+## `cjf krdpd`: krdpserver-framekit
 
 krdpserver, KDE's RDP server, patched to tell a viewer where the PC's
 pointer is, built from the krdp release that matches your Plasma and
@@ -16,18 +16,20 @@ pointer's shape, which the viewer draws at its own pointer, so moving
 the mouse at the PC shows in the stream on the Frame only as focus
 changes. This build sends the pointer's position as well (upstream's
 draft plasma/krdp!184), and
-[the kit's KRDC](../docs/krdc-embed-cursor.md) paints the shape
+[the kit's KRDC](../docs/krdc.md) paints the shape
 there, so the headset sees where the PC's mouse is. Any other viewer
 is served as upstream does. Until 2026-12-08 the build painted the
 pointer into the video for a viewer that asked, with an `EmbedCursor`
 key in `krdpserverrc` and `install --embed-all`; both are gone, and
-the key, if it is still in the file, is read by nothing. The name
-`krdpserver-embed-cursor` is from that time. For the Frame + Deskflow
-+ Frametop + KRDC scenario; any distribution with Plasma 6 on Wayland.
+the key, if it is still in the file, is read by nothing. It was
+installed as `krdpserver-embed-cursor` then; `cjf krdpd install`
+stops that server, takes over its port and removes its unit, binary,
+library and build cache. For the Frame + Deskflow + Frametop + KRDC
+scenario; any distribution with Plasma 6 on Wayland.
 
 Two servers, not a switch: the distribution's
 `app-org.kde.krdpserver.service` keeps port 3389 as it is, and the
-user unit the script writes, `krdpserver-embed-cursor.service`,
+user unit the script writes, `krdpserver-framekit.service`,
 listens on 3390 for the viewer that wants to see the pointer. A
 viewer picks by port, and the stock unit is never touched. Both read
 `krdpserverrc`, so users, passwords and the certificate are shared,
@@ -38,7 +40,7 @@ cjf krdpd install
 ```
 
 (`cjf krdpd` runs the kit's script,
-`src/curiousj_framekit/data/krdpserver-embed-cursor/krdp-embed-cursor.sh`,
+`src/curiousj_framekit/data/krdpd/krdpd.sh`,
 with what follows it; under `cjf --check` only `status` and a bare
 `firewall` run.) It
 downloads the krdp release `krdpserver --version` reports, checks its
@@ -100,8 +102,9 @@ script's header has the layout decisions (a private library directory
 with a RUNPATH, so the patched library loads rather than the
 distribution's `libKRdp.so.6`). An earlier form of this was an Arch
 package, `krdpserver-embed-cursor` beside `krdp`, pinned to krdp's
-version; if it is still installed, the user unit overrides its unit of
-the same name, and `sudo pacman -R krdpserver-embed-cursor` retires it.
+version; if it is still installed, `install` disables its unit, which
+would hold the same port, and `sudo pacman -R krdpserver-embed-cursor`
+removes it.
 
 ## `cjf ssh`: a shell on the Frame, its windows on the PC
 

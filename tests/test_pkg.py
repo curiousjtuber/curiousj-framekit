@@ -246,8 +246,8 @@ class BrokenLibs(unittest.TestCase):
         import shutil as sh
         with tempfile.TemporaryDirectory() as tmp:
             local = Path(tmp) / ".local"
-            (local / "lib/krdc-embed-cursor/bin").mkdir(parents=True)
-            elf = local / "lib/krdc-embed-cursor/bin/krdc"
+            (local / "lib/krdc-framekit/bin").mkdir(parents=True)
+            elf = local / "lib/krdc-framekit/bin/krdc"
             sh.copy2("/bin/true", elf)
             (local / "bin").mkdir()
             (local / "bin/script").write_text("#!/bin/sh\n")
@@ -255,16 +255,16 @@ class BrokenLibs(unittest.TestCase):
             ldd = subprocess.CompletedProcess(["ldd"], 0, stdout="\tlibxml2.so.2 => not found\n"
                                               "\tlibc.so.6 => /usr/lib/libc.so.6 (0x1)\n", stderr="")
             files = subprocess.CompletedProcess(["pacman"], 0, stdout=f"{elf}\n{local}/bin/script\n"
-                                                f"{local}/share/doc/x\n{local}/lib/krdc-embed-cursor/\n", stderr="")
+                                                f"{local}/share/doc/x\n{local}/lib/krdc-framekit/\n", stderr="")
             paths = pkg.Paths(Path(tmp))
             with mock.patch.object(pkg, "pacman", return_value=files), \
                     mock.patch.object(pkg.subprocess, "run", return_value=ldd) as run:
                 self.assertEqual(pkg.broken_libs(paths, "krdc"),
-                                 [("lib/krdc-embed-cursor/bin/krdc", "libxml2.so.2")])
+                                 [("lib/krdc-framekit/bin/krdc", "libxml2.so.2")])
             # ldd ran for the one ELF file, not for the script or the data
             self.assertEqual(run.call_count, 1)
             self.assertEqual(run.call_args[0][0], ["ldd", str(elf)])
-            self.assertIn(str(local / "lib/krdc-embed-cursor/bin"), run.call_args[1]["env"]["LD_LIBRARY_PATH"].split(":"))
+            self.assertIn(str(local / "lib/krdc-framekit/bin"), run.call_args[1]["env"]["LD_LIBRARY_PATH"].split(":"))
 
     def test_missing_libs_keeps_its_lines(self):
         from unittest import mock

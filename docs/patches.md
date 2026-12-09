@@ -58,8 +58,8 @@ open, and the channel versions sit unsent on the forks (branches
 
 | Patch | Applied by | Kind | Upstream |
 |---|---|---|---|
-| `krdpserver-embed-cursor/krdp-pointer-cache-check.patch` | the PC's `cjf krdpd install` (`krdp-embed-cursor.sh`), on the host's Plasma release | ours, upstream since | sent as [!292](https://invent.kde.org/plasma/krdp/-/merge_requests/292), merged 2026-12-08 as `5f4ac9f`: on master for 6.9, in no release yet, and not in `Plasma/6.8` (6.8.4 lacks it). It goes when the host's Plasma has it |
-| `krdpserver-embed-cursor/krdp-cursor-position.patch` | the same script, after the check | upstream's draft, unchanged | [!184](https://invent.kde.org/plasma/krdp/-/merge_requests/184) (Kai Uwe Broulik, a draft since 2026-06). It goes when the host's Plasma has it |
+| `krdpd/krdp-pointer-cache-check.patch` | the PC's `cjf krdpd install` (`krdpd.sh`), on the host's Plasma release | ours, upstream since | sent as [!292](https://invent.kde.org/plasma/krdp/-/merge_requests/292), merged 2026-12-08 as `5f4ac9f`: on master for 6.9, in no release yet, and not in `Plasma/6.8` (6.8.4 lacks it). It goes when the host's Plasma has it |
+| `krdpd/krdp-cursor-position.patch` | the same script, after the check | upstream's draft, unchanged | [!184](https://invent.kde.org/plasma/krdp/-/merge_requests/184) (Kai Uwe Broulik, a draft since 2026-06). It goes when the host's Plasma has it |
 | `pkgbuilds/krdpserver/krdp-ext-security.patch` | `krdpserver` package, krdp 6.6.7 | backport | one line of `f868133` (Plasma/6.8 as `31824f9`); in 6.8 |
 | `pkgbuilds/krdpserver/krdp-plasma-stream.patch` | `krdpserver` package | backport, rebased | `429f584c`, not in the 6.6 releases, with the server side upstream changed separately |
 | `pkgbuilds/krdpserver-6.4/krdp-ext-security.patch` | `krdpserver` package on a host with Qt before 6.10 (SteamOS 0.5.6 and earlier), krdp 6.4.5 | backport | the same line, as it applies to 6.4.5 |

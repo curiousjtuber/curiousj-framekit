@@ -14,7 +14,7 @@ distrobox one did not; `cjf install emacs` builds and installs it.
 reports it, in place of the Flathub flatpak; it carries the two build dependencies the host lacks
 and a FreeRDP of its own, newer than the host's, and libvncclient for
 VNC, which the host lacks
-([krdc-embed-cursor.md](krdc-embed-cursor.md)). `fuse2/` is libfuse 2,
+([krdc.md](krdc.md)). `fuse2/` is libfuse 2,
 the `libfuse.so.2` that every AppImage's runtime loads to mount itself
 and that SteamOS 0.5.7 dropped from the image; BSManager needs it
 ([simple-installs.md](simple-installs.md#bsmanager)), and the `bsmanager`
@@ -87,7 +87,7 @@ program or library of the installed package can no longer load (`ldd`
 names a library the host lost: SteamOS 0.5.7 took libxml2's soname from
 under emacs), so `cjf update` rebuilds after a SteamOS update with no
 bump.
-The PC's `krdpserver-embed-cursor` is a `~/.local` build by script,
+The PC's `krdpserver-framekit` is a `~/.local` build by script,
 `cjf krdpd install` at the PC (see [the PC side](../pc/README.md)).
 
 Any package whose build takes a prefix can be set up the same way.

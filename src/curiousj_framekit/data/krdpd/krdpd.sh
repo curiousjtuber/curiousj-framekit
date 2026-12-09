@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# krdpserver-embed-cursor: KDE's krdpserver telling a viewer where the
+# krdpserver-framekit: KDE's krdpserver telling a viewer where the
 # host's pointer is, built from the krdp release that matches the
 # Plasma this PC runs and installed under ~/.local as a second RDP
 # server on its own port, for the PC that serves its desktop to KRDC on
@@ -21,16 +21,18 @@
 # Two patches. krdp-cursor-position.patch is upstream's draft
 # plasma/krdp!184, unchanged. krdp-pointer-cache-check.patch is a fix
 # alone, upstream since !292 and in no release yet: a viewer without
-# a pointer cache is refused where stock krdp crashed. Until
-# 2026-12-08 the server did this another way, painting the pointer
-# into the video for a viewer that asked (krdp-embed-cursor.patch and
-# krdp-embed-cursor-channel.patch, and an EmbedCursor key in
-# krdpserverrc, which nothing reads any more); the unit and the
-# directories keep that time's name.
+# a pointer cache is refused where stock krdp crashed.
+#
+# Named for the kit, not for how it shows the pointer: until
+# 2026-12-08 the server painted the pointer into the video for a
+# viewer that asked, and was installed as krdpserver-embed-cursor
+# (unit, binary, library and cache directories). install and start
+# retire what that left, keeping its port and its tarballs; the
+# EmbedCursor key it read in krdpserverrc is read by nothing now.
 #
 # Two servers, not a switch: the distribution's app-org.kde.krdpserver
 # .service keeps port 3389 as it is, and the user unit this script
-# writes, krdpserver-embed-cursor.service, listens on 3390 (--port)
+# writes, krdpserver-framekit.service, listens on 3390 (--port)
 # for the viewer that wants to see the pointer. A viewer picks by
 # port; the stock unit is never touched. The unit passes --plasma:
 # this server exists for a headset, which can't answer the desktop
@@ -41,7 +43,7 @@
 # user: no root, no package database, and no version pin to block the
 # next update. The patches change libKRdp, not only the server, so the
 # build keeps its own copy of the library in a private directory,
-# ~/.local/lib/krdpserver-embed-cursor, with a RUNPATH for it in the
+# ~/.local/lib/krdpserver-framekit, with a RUNPATH for it in the
 # binary (KDE_INSTALL_LIBDIR is what puts it there), so the patched
 # library loads rather than the distribution's libKRdp.so.6. The KCM,
 # desktop file, upstream unit and translations build but stay in the
@@ -81,7 +83,8 @@
 #                 (default ~/.local), write the unit for --port
 #                 (default 3390), then start
 #   start         enable the unit, now and at login; open its port in
-#                 the firewall if it is closed (sudo only then)
+#                 the firewall if it is closed (sudo only then);
+#                 retires an install under the earlier name
 #   stop          disable the unit; the firewall rule stays
 #   firewall [open|close]
 #                 show whether the port is open, or open or close it
@@ -102,7 +105,9 @@
 
 set -euo pipefail
 
-name=krdpserver-embed-cursor
+name=krdpserver-framekit
+# The name until 2026-12-08, see above.
+old_name=krdpserver-embed-cursor
 here=$(cd "$(dirname "$0")" && pwd)
 prefix=$HOME/.local
 default_port=3390
@@ -114,6 +119,8 @@ verify=1
 cache=${XDG_CACHE_HOME:-$HOME/.cache}/$name
 unit_dir=${XDG_CONFIG_HOME:-$HOME/.config}/systemd/user
 unit=$unit_dir/$name.service
+old_cache=${XDG_CACHE_HOME:-$HOME/.cache}/$old_name
+old_unit=$unit_dir/$old_name.service
 # Plasma release signers, as Arch's krdp PKGBUILD lists them, and
 # Bhushan Shah's key of 2026-11-05, which signed 6.8.3: taken from
 # KDE's release keyring (invent.kde.org/sysadmin/release-keyring,
@@ -171,14 +178,19 @@ case $prefix in /*) ;; *) die "--prefix needs an absolute path" ;; esac
 
 bindir=$prefix/bin
 libdir=$prefix/lib/$name
+old_libdir=$prefix/lib/$old_name
+packaged_old=/usr/lib/systemd/user/$old_name.service
 
 # The port the unit was written for, so start, stop and status agree
-# with install; --port on install picks it, nothing else does.
+# with install; --port on install picks it, nothing else does. The
+# earlier name's unit counts until this one is written, so the viewer's
+# address and the firewall rule survive the rename.
 port_from_unit() {
-  [ -r "$unit" ] && sed -n 's/^ExecStart=.*--port \([0-9]*\).*/\1/p' "$unit" | head -1
+  [ -r "$1" ] && sed -n 's/^ExecStart=.*--port \([0-9]*\).*/\1/p' "$1" | head -1
 }
 if [ -z "$port" ]; then
-  port=$(port_from_unit || true)
+  port=$(port_from_unit "$unit" || true)
+  [ -n "$port" ] || port=$(port_from_unit "$old_unit" || true)
   port=${port:-$default_port}
 fi
 case $port in *[!0-9]*|'') die "--port needs a number, not '$port'" ;; esac
@@ -283,6 +295,44 @@ port_open() {
   esac
 }
 
+# --- the earlier name -------------------------------------------------
+
+known_to_systemd() {
+  systemctl --user list-unit-files --quiet "$1" 2>/dev/null | grep -q .
+}
+
+old_left() {
+  [ -e "$old_unit" ] || [ -e "$bindir/$old_name" ] || [ -d "$old_libdir" ] || [ -d "$old_cache" ]
+}
+
+# Stops the earlier name's server, which holds the port this one wants.
+# A packaged copy's unit is stopped and disabled like the one in
+# ~/.config; only its files are the package manager's to remove.
+stop_old() {
+  systemd && known_to_systemd "$old_name.service" || return 0
+  if systemctl --user -q is-active "$old_name.service" \
+      || systemctl --user -q is-enabled "$old_name.service" 2>/dev/null; then
+    systemctl --user -q disable --now "$old_name.service"
+    say "$old_name.service, the earlier name, stopped and disabled"
+  fi
+}
+
+# Removes what an install under the earlier name left. Not with
+# --no-enable, which leaves a running server alone: its unit and binary
+# stay until start, or an install without the option.
+retire_old() {
+  stop_old
+  if old_left; then
+    rm -f "${old_unit:?}" "${bindir:?}/${old_name:?}"
+    rm -rf "${old_libdir:?}" "${old_cache:?}"
+    if systemd; then systemctl --user daemon-reload; fi
+    say "removed the earlier $old_name (unit, binary, library, build cache)"
+  fi
+  if [ -e "$packaged_old" ]; then
+    say "a packaged $old_name is installed too ($packaged_old); it is disabled, and the package can go (on Arch: sudo pacman -R $old_name)"
+  fi
+}
+
 # --- commands ---------------------------------------------------------
 
 do_start() {
@@ -290,12 +340,15 @@ do_start() {
   [ -r "$unit" ] || die "no unit at $unit; run install first"
   if ! systemd; then
     say "unit at $unit; --no-enable leaves systemd and the firewall to you"
+    if old_left; then
+      say "the earlier $old_name is left as it is; start retires it"
+    fi
     return
   fi
+  retire_old
   systemctl --user daemon-reload
-  # reenable, not enable: an enable symlink left by a packaged copy of
-  # this unit points at its /usr/lib file and would dangle once the
-  # package goes; reenable makes it point at the unit written here.
+  # reenable, not enable: the links then follow the [Install] section
+  # as install just wrote it, whatever an earlier unit had.
   systemctl --user -q reenable "$name.service"
   # install restarts, to run what it just built; start leaves a running
   # server, and its viewer, alone.
@@ -314,7 +367,8 @@ do_stop() {
     say "--no-enable: leaving systemd alone"
     return
   fi
-  if systemctl --user list-unit-files --quiet "$name.service" 2>/dev/null | grep -q .; then
+  stop_old
+  if known_to_systemd "$name.service"; then
     systemctl --user -q disable --now "$name.service"
     say "$name.service stopped and disabled"
   else
@@ -361,16 +415,19 @@ do_status() {
     fi
   fi
   say "firewall: $(port_open)"
-  if [ -e "/usr/lib/systemd/user/$name.service" ]; then
-    say "a packaged copy is installed too (/usr/lib/systemd/user/$name.service); the unit in ~/.config overrides it, and the package can go (on Arch: sudo pacman -R $name)"
+  if old_left; then
+    say "an install under the earlier name, $old_name, is still here; install retires it"
+  fi
+  if [ -e "$packaged_old" ]; then
+    say "a packaged $old_name is installed too ($packaged_old); the package can go (on Arch: sudo pacman -R $old_name)"
   fi
 }
 
 do_uninstall() {
   do_stop
   if systemd; then close_port; fi
-  rm -f "${unit:?}" "${bindir:?}/${name:?}"
-  rm -rf "${libdir:?}" "${cache:?}"
+  rm -f "${unit:?}" "${bindir:?}/${name:?}" "${old_unit:?}" "${bindir:?}/${old_name:?}"
+  rm -rf "${libdir:?}" "${cache:?}" "${old_libdir:?}" "${old_cache:?}"
   if systemd; then systemctl --user daemon-reload; fi
   say "removed"
 }
@@ -457,6 +514,11 @@ apply_patch() {
 # script, since another release is no answer to those.
 build_release() {
   local v=$1 tarball url f p gen
+  # The earlier name's cache has the tarballs already; what else is in
+  # it is cleared below.
+  if [ ! -d "$cache" ] && [ -d "$old_cache" ]; then
+    mv "$old_cache" "$cache"
+  fi
   mkdir -p "$cache"
   tarball=$cache/krdp-$v.tar.xz
   url=https://download.kde.org/stable/plasma/$v/krdp-$v.tar.xz
@@ -561,7 +623,7 @@ do_install() {
 
   mkdir -p "$unit_dir"
   cat > "$unit" <<UNIT
-# Written by curiousj-framekit's krdp-embed-cursor.sh (cjf krdpd);
+# Written by curiousj-framekit's krdpd.sh (cjf krdpd);
 # install again rewrites this file (--port for another port). The
 # second KRDP server, beside the distribution's on 3389; --plasma since
 # a headset can't answer the desktop portal's prompt on the PC's screen.
@@ -577,10 +639,6 @@ Restart=on-abnormal
 [Install]
 WantedBy=plasma-workspace.target
 UNIT
-
-  if [ -e "/usr/lib/systemd/user/$name.service" ]; then
-    say "a packaged copy is installed too (/usr/lib/systemd/user/$name.service); the unit in ~/.config overrides it, and the package can go (on Arch: sudo pacman -R $name)"
-  fi
 
   do_start restart
 }

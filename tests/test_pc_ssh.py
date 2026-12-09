@@ -247,6 +247,15 @@ class Krdpd(unittest.TestCase):
             self.assertIn(patch, script.read_text())
         self.assertNotIn("--embed-all", script.read_text())
 
+    def test_the_script_takes_over_from_its_earlier_name(self):
+        # Both would want the same port, so the earlier name's unit has
+        # to be stopped before this one starts.
+        text = krdpd.script().read_text()
+        self.assertIn("\nname=krdpserver-framekit\n", text)
+        self.assertIn("\nold_name=krdpserver-embed-cursor\n", text)
+        start = text[text.index("\ndo_start() {"):text.index("\ndo_stop() {")]
+        self.assertLess(start.index("retire_old"), start.index("reenable"))
+
     def test_the_arguments_go_to_the_script_as_typed(self):
         code, run, _ = self.run_cjf(["krdpd", "install", "--port", "3392", "--force"], status=4)
         self.assertEqual(code, 4)

@@ -23,7 +23,7 @@ On a PC each of those runs on the Frame, over ssh, and two more run on
 the PC itself:
 
     ssh           a shell on the Frame under waypipe, the ssh key, what the Frame has
-    krdpd         the PC's own krdpserver, with its pointer in the video
+    krdpd         the PC's own krdpserver, telling a viewer where its pointer is
 
 The Frame is steamos@frame.local, or $CJF_FRAME, or `host` under
 [frame] in ~/.config/curiousj-framekit/config.toml; a terminal gets a

@@ -12,8 +12,7 @@ Activate, where the client's capabilities have been applied.
 This is the commit proposed to upstream KRdp (branch
 pointer-cache-check of curiousj/krdp on invent.kde.org, made against
 master), unchanged; it applies to krdp 6.8.3 as it is. It goes when
-the krdp built has it. krdp-embed-cursor.patch applies on top and
-turns the refusal into a pointer painted into the video.
+the krdp built has it.
 
 diff --git a/src/RdpConnection.cpp b/src/RdpConnection.cpp
 index 8e46a81..541cf14 100644

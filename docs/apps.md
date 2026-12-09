@@ -67,7 +67,7 @@ stream shows one monitor.
   beside the stock one on 3389, sends the pointer's position, and
   the kit's KRDC paints the pointer there. Leave Local Cursor off in
   KRDC's toolbar unless you want the Frame's own pointer instead.
-  [krdc-embed-cursor.md](krdc-embed-cursor.md) and
+  [krdc.md](krdc.md) and
   [the PC side](../pc/README.md) have the commands and the rebuild
   after an update.
 - **Two monitors, pixel for pixel:** in a panel of its own, with `cjf

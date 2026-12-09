@@ -15,7 +15,7 @@ server on port 3390 beside the distribution's on 3389: it sends the
 pointer's position with its shape, and KRDC from `cjf install krdc`
 on the Frame paints the pointer there when its Local Cursor is off.
 
-install    build it, write the user unit krdpserver-embed-cursor for
+install    build it, write the user unit krdpserver-framekit for
            --port (default 3390), then start; run again after a Plasma
            update
 start      enable the unit, now and at login, and open its port in ufw
@@ -58,8 +58,7 @@ MENU = [
 
 
 def script() -> Path:
-    return Path(str(resources.files("curiousj_framekit") / "data" / "krdpserver-embed-cursor"
-                    / "krdp-embed-cursor.sh"))
+    return Path(str(resources.files("curiousj_framekit") / "data" / "krdpd" / "krdpd.sh"))
 
 
 def changes(args: tuple[str, ...]) -> bool:
@@ -69,7 +68,7 @@ def changes(args: tuple[str, ...]) -> bool:
 
 
 @click.command("krdpd", cls=cmdline.Command, help=__doc__, pc=True, menu=MENU,
-               short_help="the PC's own krdpserver, with its pointer in the video",
+               short_help="the PC's own krdpserver, telling a viewer where its pointer is",
                context_settings={"ignore_unknown_options": True, "allow_interspersed_args": False})
 @click.argument("args", nargs=-1, type=click.UNPROCESSED, metavar="COMMAND [OPTIONS]...")
 @pass_options

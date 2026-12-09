@@ -21,8 +21,10 @@ same on both ends, and the painted pointer needs no request, no
 private channel and two fewer patches, and is where KRdp's maintainer
 pointed when the embedding was proposed (plasma/krdp!303). So the
 option is gone; a host entry that still has `embeddedCursor` in
-`krdcrc` is read as any other. The file and directory names that say
-"embed-cursor" are from that time.
+`krdcrc` is read as any other. The names went with it on the same
+day: the package's directory was `~/.local/lib/krdc-embed-cursor`,
+the PC's server `krdpserver-embed-cursor`, and this page
+`krdc-embed-cursor.md`.
 
 On the Frame KRDC is the `krdc` catalog item, a package for `~/.local`
 from the kit's PKGBUILD
@@ -36,7 +38,7 @@ in place of the flatpak the item used to install. The host lacks
 extra-cmake-modules and qtkeychain, so the PKGBUILD carries both, the
 first for the build only. It carries FreeRDP as well, 3.34.2 where
 SteamOS 0.5.8 has 3.23.0: the three libraries KRDC links, beside it
-under `~/.local/lib/krdc-embed-cursor`, with the host's left alone.
+under `~/.local/lib/krdc-framekit`, with the host's left alone.
 That FreeRDP has a patch of the kit's too, `freerdp-h264-v4l2m2m.patch`,
 which decodes the session's H.264 on the Frame's hardware decoder
 (a V4L2 device, which stock FreeRDP has no path to) and falls back to
@@ -69,7 +71,7 @@ and says outdated once the PKGBUILD's moves on (a new release, or a
 `pkgrel` bump for a changed patch); `cjf update` rebuilds it then; `cjf uninstall krdc` is `pacman-home -R krdc`, and leaves the
 flatpak, if any, as the menu's KRDC again.
 
-Under `~/.local/lib/krdc-embed-cursor` the package has a prefix of
+Under `~/.local/lib/krdc-framekit` the package has a prefix of
 its own: KRDC's RDP and VNC backends are Qt plugins that Qt finds
 only through `QT_PLUGIN_PATH`, so `~/.local/bin/krdc` is a launcher
 that sets it and runs the build's binary, and
