@@ -61,7 +61,12 @@ private `libKRdp` under `~/.local`, writes the unit, and runs `start`.
 Plasma's krdp rejects a patch or doesn't build, `install` falls back
 to the release pinned in the script (6.8.3, by its sha256), built
 against the new libraries, and `status` says so until the patches are
-refreshed. The build needs
+refreshed. `install` also keeps a record of the patches it built with,
+each by its sha256, in `~/.local/lib/krdpserver-framekit/patches`.
+After a kit update, `cjf krdpd status` names the patches the server
+has, and the new, changed or dropped ones when the kit's are no longer
+those; `cjf krdpd install` then rebuilds without `--force`, as it does
+after a Plasma update. The build needs
 the distribution's development packages for Qt 6, KF6, FreeRDP 3,
 kpipewire, libei, xkbcommon, PAM and qtkeychain, plus
 extra-cmake-modules and plasma-wayland-protocols; when cmake can't
@@ -72,8 +77,9 @@ pointer in place of the PC's.
 
 `start` enables the unit, now and at login; `stop` disables it; `status`
 shows the unit, the port, the firewall, and whether the installed build
-still matches the Plasma running. The firewall is handled apart from
-the unit: a PC that lets 3389 in usually has a rule for it and none
+still matches the Plasma running and the kit's patches. The firewall
+is handled apart from the unit: a PC that lets 3389 in usually has a
+rule for it and none
 for 3390, and the server logs nothing for a packet it never gets.
 `start` checks and opens the port when it is closed, in ufw or
 firewalld, the one step that needs root (sudo, so run it in a

@@ -63,6 +63,13 @@
 # the unit. The tarball's signature is checked against the Plasma
 # release keys below; a missing key is fetched by fingerprint.
 #
+# The same after a kit update: install writes the patches it built
+# with, each by its sha256, beside the library (the file patches
+# there), and a later install rebuilds when the kit's are no longer
+# those, with no --force to remember. status says which patches the
+# build has, and names the new, changed or dropped ones when it is
+# behind.
+#
 # One release is pinned below, the one the patches were last made to
 # fit, with its tarball's sha256. When the host's release rejects a
 # patch or doesn't build, install builds the pinned one against the
@@ -97,13 +104,14 @@
 #                 show whether the port is open, or open or close it
 #                 in ufw or firewalld (sudo)
 #   status        the unit, the port, the firewall, and whether the
-#                 installed build matches the Plasma running
+#                 installed build matches the Plasma running and the
+#                 kit's patches
 #   uninstall [--no-enable]
 #                 stop, close the port, then remove the unit, the
 #                 binary, the library and the build cache
 #   --version V   the krdp release to build (default: the host's,
 #                 or the pinned one when that takes no patch)
-#   --force       rebuild even when the installed version matches
+#   --force       rebuild even when the installed build is current
 #   --no-verify   skip the signature check
 #   --no-enable   write the unit, but leave systemd and the firewall
 #                 alone (also for uninstall)
@@ -148,6 +156,15 @@ release_keys=(
 # when the patches are refreshed for a newer release.
 known_good=6.8.3
 known_good_sha256=8a80e5a5e0f3e7b665752a60264ac36367431d6d8865cd5797370010a819a40b
+# The patches, in the order they are applied. The two fixes touch
+# other files than the position patches and than each other; the third
+# is a change to what the second adds.
+patches=(
+  krdp-pointer-cache-check.patch
+  krdp-cursor-position.patch
+  krdp-cursor-position-own-moves.patch
+  krdp-repeated-move.patch
+)
 
 say() { printf '%s: %s\n' "$name" "$*"; }
 die() { printf '%s: %s\n' "$name" "$*" >&2; exit 1; }
@@ -223,6 +240,48 @@ installed_version() {
 # own, when install fell back to it.
 held_for() {
   [ -r "$libdir/held-for" ] && cat "$libdir/held-for"
+}
+
+# --- the patches a build was made with --------------------------------
+
+# The record is $libdir/patches, a line a patch: its sha256, its name,
+# and applied or upstream (the release had it already). Only the first
+# two are compared with the kit's: what a release already had is the
+# release's affair.
+patch_sum() { sha256sum < "$here/$1" | awk '{print $1}'; }
+
+kit_patches() {
+  local p
+  for p in "${patches[@]}"; do
+    echo "$(patch_sum "$p") $p"
+  done
+}
+
+# How the kit's patches differ from the installed build's, in words;
+# nothing when they are the same. A build from before the record was
+# kept has none, and that differs.
+patch_drift() {
+  [ -r "$libdir/patches" ] || { echo "none recorded"; return 0; }
+  kit_patches | awk -v record="$libdir/patches" '
+    function add(list, name) { sub(/\.patch$/, "", name); return list (list == "" ? "" : ", ") name }
+    BEGIN { while ((getline line < record) > 0) { split(line, f, " "); built[f[2]] = f[1]; order[++n] = f[2] } }
+    { kit[$2] = 1
+      if (!($2 in built)) new = add(new, $2)
+      else if (built[$2] != $1) changed = add(changed, $2) }
+    END {
+      for (i = 1; i <= n; i++) if (!(order[i] in kit)) gone = add(gone, order[i])
+      if (new != "") out = "new: " new
+      if (changed != "") out = out (out == "" ? "" : "; ") "changed: " changed
+      if (gone != "") out = out (out == "" ? "" : "; ") "dropped: " gone
+      if (out != "") print out
+    }'
+}
+
+# The installed build's patches by name, for status.
+built_patch_names() {
+  awk '{ name = $2; sub(/\.patch$/, "", name)
+         if ($3 == "upstream") name = name " (its krdp had it already)"
+         printf "%s%s", (NR > 1 ? ", " : ""), name }' "$libdir/patches"
 }
 
 # --- firewall ---------------------------------------------------------
@@ -395,7 +454,7 @@ do_firewall() {
 }
 
 do_status() {
-  local inst host
+  local inst host drift
   if [ -x "$bindir/$name" ]; then
     inst=$(installed_version || echo "unknown version")
     host=$(host_version || echo "no Plasma found")
@@ -405,6 +464,14 @@ do_status() {
       say "installed krdp $inst, the pinned release, on Plasma $host: the patches don't fit $host yet (install --force tries again)"
     else
       say "installed krdp $inst, Plasma is $host: run install to rebuild"
+    fi
+    drift=$(patch_drift)
+    if [ -z "$drift" ]; then
+      say "built with the kit's ${#patches[@]} patches: $(built_patch_names)"
+    elif [ ! -r "$libdir/patches" ]; then
+      say "built before the kit kept a record of its patches (it has ${#patches[@]}): run install to rebuild"
+    else
+      say "built with other patches than the kit has now ($drift): run install to rebuild"
     fi
   else
     say "not installed (no $bindir/$name); run install"
@@ -507,8 +574,10 @@ apply_patch() {
   if patch -d "$src" -p1 --forward --dry-run < "$here/$p" >/dev/null 2>&1; then
     say "applying $p"
     patch -d "$src" -p1 --forward < "$here/$p" || return 1
+    echo "$(patch_sum "$p") $p applied" >> "$cache/patches.built"
   elif patch -d "$src" -p1 --reverse --dry-run < "$here/$p" >/dev/null 2>&1; then
     say "krdp $v already has $p: skipped, and the patch can leave this script"
+    echo "$(patch_sum "$p") $p upstream" >> "$cache/patches.built"
   else
     say "$p no longer applies to krdp $v: upstream moved the code, the patch needs refreshing"
     return 1
@@ -542,9 +611,9 @@ build_release() {
   rm -rf "${cache:?}/src" "${cache:?}/build" "${cache:?}/stage"
   mkdir -p "$cache/src"
   tar -xJf "$tarball" -C "$cache/src" --strip-components=1 || die "could not unpack $tarball"
-  # The two fixes touch other files than the position patches and
-  # than each other; the third is a change to what the second adds.
-  for p in krdp-pointer-cache-check.patch krdp-cursor-position.patch krdp-cursor-position-own-moves.patch krdp-repeated-move.patch; do
+  # What this build was patched with, for install_built to keep.
+  : > "$cache/patches.built"
+  for p in "${patches[@]}"; do
     apply_patch "$cache/src" "$p" "$v" || return 1
   done
 
@@ -582,6 +651,7 @@ install_built() {
   # for linking against
   cp -P "$staged/lib/$name"/libKRdp.so.6* "$libdir.new/"
   echo "$v" > "$libdir.new/version"
+  cp "$cache/patches.built" "$libdir.new/patches"
   [ -z "$held" ] || echo "$held" > "$libdir.new/held-for"
   rm -rf "${libdir:?}"
   mv "$libdir.new" "$libdir"
@@ -591,8 +661,8 @@ install_built() {
 }
 
 do_install() {
-  local installed explicit
-  for tool in cmake curl tar patch; do
+  local installed explicit drift=
+  for tool in cmake curl tar patch sha256sum; do
     command -v "$tool" >/dev/null || die "$tool is needed; install it first"
   done
   if [ "$verify" -eq 1 ]; then
@@ -607,13 +677,18 @@ do_install() {
   esac
 
   installed=$(installed_version || true)
-  if [ "$installed" = "$version" ] && [ -x "$bindir/$name" ] && [ "$force" -eq 0 ]; then
-    say "$version is already built and installed (--force rebuilds)"
+  # A patch the kit changed since the build is a reason to rebuild, as
+  # a Plasma update is; so a refreshed patch also ends the pin's stay.
+  [ -z "$installed" ] || drift=$(patch_drift)
+  if [ "$installed" = "$version" ] && [ -x "$bindir/$name" ] && [ "$force" -eq 0 ] && [ -z "$drift" ]; then
+    say "$version is already built and installed, with the kit's patches as they are (--force rebuilds)"
   elif [ -z "$explicit" ] && [ "$installed" = "$known_good" ] && [ -x "$bindir/$name" ] \
-      && [ "$(held_for || true)" = "$version" ] && [ "$force" -eq 0 ]; then
-    say "the pinned krdp $known_good is installed for Plasma $version, which the patches don't fit yet; refresh them, then install --force"
+      && [ "$(held_for || true)" = "$version" ] && [ "$force" -eq 0 ] && [ -z "$drift" ]; then
+    say "the pinned krdp $known_good is installed for Plasma $version, which the patches don't fit yet; install tries again once they are refreshed (--force: now)"
   else
-    if [ -n "$installed" ]; then
+    if [ -n "$drift" ]; then
+      say "installed krdp $installed doesn't have the kit's patches as they are now ($drift): rebuilding"
+    elif [ -n "$installed" ]; then
       say "installed $installed, Plasma is $version: rebuilding"
     fi
     if build_release "$version"; then

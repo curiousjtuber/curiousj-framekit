@@ -1,5 +1,8 @@
 import contextlib
+import hashlib
 import io
+import os
+import subprocess
 import tempfile
 import unittest
 from pathlib import Path
@@ -13,6 +16,9 @@ DEST = "steamos@frame.local"
 REMOTE_BIN = 'env PATH="$HOME/.local/bin:$PATH" "$HOME/.local/bin/waypipe"'
 BATCH = ["ssh", "-o", "BatchMode=yes", "-o", "ConnectTimeout=5", DEST]
 ALL = {"cjf", "waypipe", "xwayland-satellite"}
+# The PC server's patches, in the order krdpd.sh applies them.
+PATCHES = ("krdp-pointer-cache-check.patch", "krdp-cursor-position.patch",
+           "krdp-cursor-position-own-moves.patch", "krdp-repeated-move.patch")
 
 
 class Argv(unittest.TestCase):
@@ -242,11 +248,61 @@ class Krdpd(unittest.TestCase):
     def test_the_script_and_its_patches_ship_with_the_kit(self):
         script = krdpd.script()
         self.assertTrue(script.is_file(), script)
-        for patch in ("krdp-pointer-cache-check.patch", "krdp-cursor-position.patch",
-                      "krdp-cursor-position-own-moves.patch", "krdp-repeated-move.patch"):
+        for patch in PATCHES:
             self.assertTrue((script.parent / patch).is_file(), patch)
-            self.assertIn(patch, script.read_text())
+            self.assertIn(f"\n  {patch}\n", script.read_text())
+        # A patch file the script's list leaves out would never be applied.
+        self.assertEqual(sorted(p.name for p in script.parent.glob("*.patch")), sorted(PATCHES))
         self.assertNotIn("--embed-all", script.read_text())
+
+    def status_of(self, record):
+        """The script's status line about the patches, for an install
+        whose record of them is the given lines (None: no record)."""
+        with tempfile.TemporaryDirectory() as tmp:
+            prefix = Path(tmp, "prefix")
+            lib = prefix / "lib" / "krdpserver-framekit"
+            lib.mkdir(parents=True)
+            (prefix / "bin").mkdir()
+            binary = prefix / "bin" / "krdpserver-framekit"
+            binary.write_text("#!/bin/sh\n")
+            binary.chmod(0o755)
+            (lib / "version").write_text("6.8.4\n")
+            if record is not None:
+                (lib / "patches").write_text("".join(line + "\n" for line in record))
+            env = dict(os.environ, XDG_CONFIG_HOME=str(Path(tmp, "config")),
+                       XDG_CACHE_HOME=str(Path(tmp, "cache")))
+            done = subprocess.run(["bash", str(krdpd.script()), "status", "--prefix", str(prefix)],
+                                  env=env, capture_output=True, text=True)
+        self.assertEqual(done.returncode, 0, done.stderr)
+        return done.stdout.splitlines()[1]
+
+    def record(self):
+        folder = krdpd.script().parent
+        return [f"{hashlib.sha256((folder / p).read_bytes()).hexdigest()} {p} applied" for p in PATCHES]
+
+    def test_status_names_the_patches_the_build_was_made_with(self):
+        line = self.status_of(self.record())
+        self.assertIn("built with the kit's 4 patches: krdp-pointer-cache-check, ", line)
+        self.assertNotIn("run install", line)
+        upstream = [self.record()[0].replace(" applied", " upstream"), *self.record()[1:]]
+        self.assertIn("krdp-pointer-cache-check (its krdp had it already), ", self.status_of(upstream))
+
+    def test_status_says_when_the_kit_has_other_patches_than_the_build(self):
+        good = self.record()
+        self.assertIn("(new: krdp-repeated-move): run install to rebuild", self.status_of(good[:-1]))
+        stale = ["0" * 64 + good[0][64:], *good[1:], "abcd krdp-gone.patch applied"]
+        self.assertIn("(changed: krdp-pointer-cache-check; dropped: krdp-gone): run install",
+                      self.status_of(stale))
+        self.assertIn("built before the kit kept a record of its patches (it has 4): run install",
+                      self.status_of(None))
+
+    def test_install_rebuilds_when_the_patches_differ(self):
+        # Both ways of leaving a build alone ask that nothing drifted.
+        text = krdpd.script().read_text()
+        install = text[text.index("\ndo_install() {"):]
+        kept = install[:install.index("build_release")]
+        self.assertEqual(kept.count('[ "$force" -eq 0 ] && [ -z "$drift" ]; then'), 2)
+        self.assertIn('cp "$cache/patches.built" "$libdir.new/patches"', text)
 
     def test_the_script_takes_over_from_its_earlier_name(self):
         # Both would want the same port, so the earlier name's unit has

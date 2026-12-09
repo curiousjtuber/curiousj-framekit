@@ -17,13 +17,15 @@ on the Frame paints the pointer there when its Local Cursor is off.
 
 install    build it, write the user unit krdpserver-framekit for
            --port (default 3390), then start; run again after a Plasma
-           update
+           update or a kit update, and it rebuilds when the Plasma
+           release or one of the kit's patches has changed
 start      enable the unit, now and at login, and open its port in ufw
            or firewalld when it is closed (sudo, only then)
 stop       disable the unit; the firewall rule stays
 firewall   whether the port is open; open or close it (sudo)
 status     the unit, the port, the firewall, and whether the build
-           matches the Plasma running
+           matches the Plasma running and the kit's patches, which it
+           names
 uninstall  stop, close the port, remove the unit, the binary, the
            library and the build cache
 
@@ -48,11 +50,11 @@ from ..cmdline import Entry, Options, pass_options
 ACTIONS = ("install", "start", "stop", "firewall", "status", "uninstall")
 
 MENU = [
-    Entry("status", ("status",), "the unit, the port, the firewall, the build against Plasma"),
+    Entry("status", ("status",), "the unit, the port, the firewall, the build against Plasma and the patches"),
     Entry("start", ("start",), "enable the unit and open its port"),
     Entry("stop", ("stop",), "disable the unit"),
     Entry("firewall", ("firewall",), "whether the port is open"),
-    Entry("install", ("install",), "build it and start it; again after a Plasma update"),
+    Entry("install", ("install",), "build it and start it; again after a Plasma or kit update"),
     Entry("uninstall", ("uninstall",), "stop it and remove what install put there"),
 ]
 
