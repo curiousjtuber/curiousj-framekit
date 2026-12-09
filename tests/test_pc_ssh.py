@@ -242,7 +242,8 @@ class Krdpd(unittest.TestCase):
     def test_the_script_and_its_patches_ship_with_the_kit(self):
         script = krdpd.script()
         self.assertTrue(script.is_file(), script)
-        for patch in ("krdp-pointer-cache-check.patch", "krdp-cursor-position.patch"):
+        for patch in ("krdp-pointer-cache-check.patch", "krdp-cursor-position.patch",
+                      "krdp-cursor-position-own-moves.patch"):
             self.assertTrue((script.parent / patch).is_file(), patch)
             self.assertIn(patch, script.read_text())
         self.assertNotIn("--embed-all", script.read_text())

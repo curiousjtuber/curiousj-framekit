@@ -8,8 +8,8 @@ changes and nothing else. Here the server sends the pointer's
 position too, and KRDC paints the shape there. It is the viewer side
 of [the PC's `cjf krdpd`](../pc/README.md), and both halves are
 upstream drafts by Kai Uwe Broulik: plasma/krdp!184 for the server,
-unchanged, and network/krdc!228 for KRDC, with four fixes of the
-kit's (`krdc-remote-cursor-position.patch` says which). Nothing is
+with one change of the kit's on top, and network/krdc!228 for KRDC,
+with five (`krdc-remote-cursor-position.patch` says which). Nothing is
 asked of the server, and one that sends no position, a Windows host
 or a stock KRdp, is shown as stock KRDC shows it: the remote shape on
 the local pointer.
@@ -86,7 +86,14 @@ script that did went with the option it was for.
 
 To see the PC's pointer, connect to the PC's port 3390, the server
 `cjf krdpd` builds, and leave Local Cursor off in KRDC's toolbar: on,
-KRDC shows the Frame's own pointer and paints nothing. Against the
+KRDC shows the Frame's own pointer and paints nothing.
+
+The pointer is painted when it moves at the PC. While you move it
+from the Frame, with a mouse or a controller's pointer on the
+window, the Frame's own pointer has the PC's shape and nothing is
+painted, so it doesn't trail behind your hand; the server on its side
+doesn't send a viewer the movement that viewer made. The painted
+pointer is back with the PC's next move. Against the
 stock server on 3389, which sends no position, the pointer is the
 remote shape at the Frame's pointer, as in stock KRDC.
 

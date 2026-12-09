@@ -18,10 +18,14 @@
 # viewer is served as upstream does: the position is an RDP update
 # every client knows, and one that has no use for it drops it.
 #
-# Two patches. krdp-cursor-position.patch is upstream's draft
-# plasma/krdp!184, unchanged. krdp-pointer-cache-check.patch is a fix
-# alone, upstream since !292 and in no release yet: a viewer without
-# a pointer cache is refused where stock krdp crashed.
+# Three patches. krdp-cursor-position.patch is upstream's draft
+# plasma/krdp!184, unchanged. krdp-cursor-position-own-moves.patch is
+# ours on top of it: a viewer is not sent the position its own mouse
+# just made, which pulled back the pointer of a viewer that moves its
+# pointer where the update says (FreeRDP's SDL client does).
+# krdp-pointer-cache-check.patch is a fix alone, upstream since !292
+# and in no release yet: a viewer without a pointer cache is refused
+# where stock krdp crashed.
 #
 # Named for the kit, not for how it shows the pointer: until
 # 2026-12-08 the server painted the pointer into the video for a
@@ -535,8 +539,9 @@ build_release() {
   rm -rf "${cache:?}/src" "${cache:?}/build" "${cache:?}/stage"
   mkdir -p "$cache/src"
   tar -xJf "$tarball" -C "$cache/src" --strip-components=1 || die "could not unpack $tarball"
-  # The two touch different files, so neither needs the other.
-  for p in krdp-pointer-cache-check.patch krdp-cursor-position.patch; do
+  # The check touches other files than the position patches, so it
+  # needs neither; the third is a change to what the second adds.
+  for p in krdp-pointer-cache-check.patch krdp-cursor-position.patch krdp-cursor-position-own-moves.patch; do
     apply_patch "$cache/src" "$p" "$v" || return 1
   done
 

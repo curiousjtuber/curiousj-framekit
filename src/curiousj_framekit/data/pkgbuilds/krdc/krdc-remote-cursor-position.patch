@@ -8,7 +8,7 @@ toolbar's Local Cursor off, paints the remote pointer's shape into
 the view at that position instead of giving the shape to the local
 pointer.
 
-Four changes to the draft, all in the view (rdpview.cpp, rdpview.h):
+Five changes to the draft, all in the view (rdpview.cpp, rdpview.h):
 - Until a position has arrived the local pointer keeps the remote
   shape, as before the draft. The draft blanked it at once, which
   leaves no pointer at all with a server that sends no positions (a
@@ -21,6 +21,15 @@ Four changes to the draft, all in the view (rdpview.cpp, rdpview.h):
   KRDC scaled the whole picture again in every paint, and with the
   pointer painted here each of its moves is one; on a 6400x1440
   desktop the scaling took more than half of KRDC's CPU time.
+
+- While the pointer is used here, the local pointer has the shape
+  and nothing is painted; the painted pointer comes back with the
+  next position after that (one that arrives within 400 ms of a
+  local pointer event is taken to be that event coming back). Painted
+  always, the pointer trailed a round trip behind the hand, and it
+  would stand still with a server that reports a position only when
+  something there moved the pointer: Windows, and the PC's server
+  since krdp-cursor-position-own-moves.patch.
 
 Made against KRDC 26.08.3 with the kit's three other patches
 applied.
@@ -95,7 +104,20 @@ applied.
  
      SPDX-License-Identifier: GPL-2.0-or-later
  */
-@@ -182,6 +183,7 @@
+@@ -26,6 +27,12 @@
+ #include <QUrlQuery>
+ #include <QWindow>
+ 
++using namespace std::chrono_literals;
++
++// How long after the pointer was last used here a position from the server is
++// taken to be that movement coming back.
++static constexpr auto localPointerEchoWindow = 400ms;
++
+ RdpView::RdpView(QWidget *parent, const QUrl &url, KConfigGroup configGroup, const QString &user, const QString &domain, const QString &password)
+     : RemoteView(parent)
+     , m_user(user)
+@@ -182,6 +189,7 @@
      connect(m_session.get(), &RdpSession::onVerifyChangedCertificate, this, &RdpView::onVerifyChangedCertificate, Qt::BlockingQueuedConnection);
  
      connect(m_session.get(), &RdpSession::cursorChanged, this, &RdpView::setRemoteCursor);
@@ -103,7 +125,7 @@ applied.
  
      setStatus(RdpView::Connecting);
      if (!m_session->start()) {
-@@ -400,20 +402,68 @@
+@@ -400,20 +408,76 @@
      if (state == CursorOn) {
          // show local cursor, hide remote one
          setCursor(localDefaultCursor());
@@ -112,7 +134,8 @@ applied.
 +        setCursor(Qt::BlankCursor);
      } else {
 -        // hide local cursor, show remote one
-+        // a server that reports no position: the remote shape at the local pointer
++        // no position from the server, or the pointer is in use here: the
++        // remote shape at the local pointer
          setCursor(m_remoteCursor);
      }
 +
@@ -155,6 +178,13 @@ applied.
  
 +void RdpView::setRemoteCursorPosition(QPoint position)
 +{
++    // While the pointer is moved here the local cursor shows where it is, with
++    // no delay. A server may still report that movement back; painting it would
++    // trail behind the local cursor.
++    if (m_lastLocalPointerEvent.isValid() && m_lastLocalPointerEvent.durationElapsed() < localPointerEchoWindow) {
++        return;
++    }
++
 +    if (m_remoteCursorPosition == position) {
 +        return;
 +    }
@@ -174,7 +204,7 @@ applied.
  bool RdpView::scaling() const
  {
      return m_hostPreferences->scaleToSize();
-@@ -466,10 +516,30 @@
+@@ -466,10 +530,30 @@
      image.setDevicePixelRatio(devicePixelRatio());
  
      if (m_hostPreferences->scaleToSize()) {
@@ -206,7 +236,44 @@ applied.
      painter.end();
  }
  
-@@ -496,6 +566,8 @@
+@@ -480,8 +564,27 @@
+     }
+ }
+ 
++void RdpView::localPointerUsed()
++{
++    m_lastLocalPointerEvent.start();
++
++    if (!m_remoteCursorPosition) {
++        return;
++    }
++
++    // The remote cursor is about to be where the local one is.
++    const QRect painted = remoteCursorRect();
++    m_remoteCursorPosition.reset();
++    if (m_localCursorState != CursorOn) {
++        setCursor(m_remoteCursor);
++        update(painted);
++    }
++}
++
+ void RdpView::handleMouseEvent(QMouseEvent *event)
+ {
++    localPointerUsed();
++
+     if (m_session) {
+         m_session->sendEvent(event, this);
+     }
+@@ -489,6 +592,8 @@
+ 
+ void RdpView::handleWheelEvent(QWheelEvent *event)
+ {
++    localPointerUsed();
++
+     if (m_session) {
+         m_session->sendEvent(event, this);
+     }
+@@ -496,6 +601,8 @@
  
  void RdpView::onRectangleUpdated(const QRect &remoteRect, const QSize &remoteSize)
  {
@@ -217,10 +284,11 @@ applied.
      auto destRect =
 --- a/rdp/rdpview.h
 +++ b/rdp/rdpview.h
-@@ -15,8 +15,12 @@
+@@ -15,8 +15,13 @@
  #include "rdphostpreferences.h"
  
  #include <QCursor>
++#include <QElapsedTimer>
 +#include <QImage>
 +#include <QPoint>
  #include <QUrl>
@@ -230,7 +298,7 @@ applied.
  #define TCP_PORT_RDP 3389
  
  class QMimeData;
-@@ -63,6 +67,7 @@
+@@ -63,6 +68,7 @@
      void onVerifyChangedCertificate(RdpSession::CertificateResult *ret, const QString &oldCertificate, const QString &newCertificate);
      void onLogonError(const QString &error);
      void setRemoteCursor(const QCursor cursor);
@@ -238,12 +306,15 @@ applied.
  
  protected:
      bool startConnection() override;
-@@ -92,6 +97,13 @@
+@@ -92,6 +98,16 @@
      std::unique_ptr<RdpSession> m_session;
  
      QCursor m_remoteCursor;
 +    std::optional<QPoint> m_remoteCursorPosition;
 +    QRect remoteCursorRect() const;
++    // When the pointer was last used here; from then the local cursor leads.
++    QElapsedTimer m_lastLocalPointerEvent;
++    void localPointerUsed();
 +
 +    // The session's picture at the view's size, for a host that scales; see paintEvent().
 +    QImage m_scaledBuffer;

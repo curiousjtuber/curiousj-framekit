@@ -1,0 +1,137 @@
+krdp: don't send the pointer's position back for the viewer's own moves
+
+Ours, on top of krdp-cursor-position.patch (plasma/krdp!184), not
+sent yet; branch cursor-position of ~/src/krdp has it as a commit.
+
+!184 sends the position with every cursor update, so also for the
+movement the viewer itself made, a moment late because it comes back
+through the stream. A viewer that does what RDP means by the update
+moves its own pointer there, and is pulled back to where it just was:
+FreeRDP's SDL client (3.34.1 and later by default, earlier with
+/grab-mouse) ended a 720 px drag 32 to 68 px short. KRDC with the
+kit's patch only painted the pointer a round trip behind the hand.
+
+With this the server holds the position back while this viewer is
+sending pointer events, and when it has stopped for half a second
+sends it only if the pointer is somewhere else than the viewer left
+it. Movement at the PC, or from another viewer, is sent as before.
+KRDC's side (krdc-remote-cursor-position.patch) shows its own cursor
+while the pointer is used there.
+
+Made against krdp 6.8.4.
+
+--- a/src/Cursor.cpp
++++ b/src/Cursor.cpp
+@@ -5,14 +5,22 @@
+ #include "Cursor.h"
+ 
+ #include <QHash>
++#include <QTimer>
+ 
+ #include <freerdp/freerdp.h>
+ #include <freerdp/peer.h>
+ 
++#include "InputHandler.h"
+ #include "RdpConnection.h"
+ 
+ using namespace KRdp;
+ 
++using namespace std::chrono_literals;
++
++// How long after a pointer event from the client the cursor's position is
++// taken to be that event coming back through the stream.
++static constexpr auto clientPointerEchoWindow = 500ms;
++
+ static QByteArray createXorMask(const QImage &image)
+ {
+     auto converted = image.convertToFormat(QImage::Format_ARGB32);
+@@ -35,13 +43,76 @@
+     CursorUpdate *lastUsedCursor = nullptr;
+ 
+     QHash<uint32_t, CursorUpdate> cursorCache;
++
++    // Where the cursor is, and where the client last knew it to be: the last
++    // position sent to it or the last one it sent itself, whichever is newer.
++    // The client's own is in its coordinates and may be off by rounding.
++    QPoint position;
++    std::optional<QPoint> clientKnownPosition;
++    bool clientKnownPositionIsExact = false;
++    std::chrono::steady_clock::time_point lastClientPointerEvent;
++    QTimer positionTimer;
++
++    void sendPosition();
+ };
+ 
++void Cursor::Private::sendPosition()
++{
++    if (session->state() != RdpConnection::State::Streaming) {
++        return;
++    }
++
++    // A position update tells the client that the server moved the cursor, and
++    // a client that follows it moves its own cursor there. Sent for the
++    // client's own movement, which reaches us a moment late through the
++    // stream, it pulls that cursor back to where it just was. So wait until
++    // the client has stopped moving, then report the cursor only if it is
++    // somewhere else than the client left it.
++    const auto sinceClientEvent = std::chrono::steady_clock::now() - lastClientPointerEvent;
++    if (sinceClientEvent < clientPointerEchoWindow) {
++        positionTimer.start(std::chrono::ceil<std::chrono::milliseconds>(clientPointerEchoWindow - sinceClientEvent));
++        return;
++    }
++
++    if (clientKnownPosition) {
++        const QPoint distance = position - *clientKnownPosition;
++        if (clientKnownPositionIsExact ? distance.isNull() : distance.manhattanLength() <= 2) {
++            return;
++        }
++    }
++
++    POINTER_POSITION_UPDATE positionUpdate;
++    positionUpdate.xPos = position.x();
++    positionUpdate.yPos = position.y();
++    auto context = session->rdpPeerContext();
++    context->update->pointer->PointerPosition(context, &positionUpdate);
++
++    clientKnownPosition = position;
++    clientKnownPositionIsExact = true;
++}
++
+ Cursor::Cursor(RdpConnection *session)
+     : QObject(nullptr)
+     , d(std::make_unique<Private>())
+ {
+     d->session = session;
++
++    d->positionTimer.setSingleShot(true);
++    connect(&d->positionTimer, &QTimer::timeout, this, [this]() {
++        d->sendPosition();
++    });
++
++    // Input arrives on the connection's thread; this is queued to ours.
++    connect(session->inputHandler(), &InputHandler::inputEvent, this, [this](const std::shared_ptr<QInputEvent> &event) {
++        if (!event->isPointerEvent()) {
++            return;
++        }
++        d->lastClientPointerEvent = std::chrono::steady_clock::now();
++        if (event->type() != QEvent::Wheel) {
++            d->clientKnownPosition = static_cast<QSinglePointEvent *>(event.get())->position().toPoint();
++            d->clientKnownPositionIsExact = false;
++        }
++    });
+ }
+ 
+ Cursor::~Cursor()
+@@ -57,10 +128,8 @@
+     auto context = d->session->rdpPeerContext();
+     auto updatePointer = d->session->rdpPeerContext()->update->pointer;
+ 
+-    POINTER_POSITION_UPDATE posUpd;
+-    posUpd.xPos = update.position.x();
+-    posUpd.yPos = update.position.y();
+-    updatePointer->PointerPosition(context, &posUpd);
++    d->position = update.position;
++    d->sendPosition();
+ 
+     // Ignore updates with no image
+     if (update.image.isNull()) {

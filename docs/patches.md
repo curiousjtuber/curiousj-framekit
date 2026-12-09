@@ -38,7 +38,7 @@ the PC's script still applies the patch.
 
 | Patch | To | State |
 |---|---|---|
-| `krdc-remote-cursor-position.patch` | KRDC, `network/krdc` | not sent. It is [!228](https://invent.kde.org/network/krdc/-/merge_requests/228), Kai Uwe Broulik's draft of 2026-06, with four fixes of ours that answer its open review and its TODOs (the patch's header lists them). To offer there, as a comment or a merge request of our own; its server half, [!184](https://invent.kde.org/plasma/krdp/-/merge_requests/184), we carry unchanged |
+| `krdc-remote-cursor-position.patch` | KRDC, `network/krdc` | not sent. It is [!228](https://invent.kde.org/network/krdc/-/merge_requests/228), Kai Uwe Broulik's draft of 2026-06, with five changes of ours: four that answer its open review and its TODOs, and the local pointer leading while it is used on the viewer (the patch's header lists them). To offer there, as a comment or a merge request of our own; its server half, [!184](https://invent.kde.org/plasma/krdp/-/merge_requests/184), we carry with one change on top (`krdp-cursor-position-own-moves.patch`) |
 | `freerdp-h264-v4l2m2m.patch` | FreeRDP, on GitHub | [#14183](https://github.com/FreeRDP/FreeRDP/pull/14183), opened 2026-11-14 from branch `h264-v4l2m2m` of the fork `curiousjtuber/FreeRDP`; independent of the others. Reworked 2026-11-15 at the maintainer's request, and its fallback hardened 2026-11-17 after a review of our own; the branch is at `a4886d674`, on master `4f4bd4c75`, awaiting review. That version is not the kit's, which is for 3.34.2 and decodes on a path of its own: upstream's tries the decoder where the codec is chosen, at the context's size, converts the frame with the swscale code already there, and is compiled under `WITH_FFMPEG_HWACCEL` with `useHwDecoder` as its switch. Under that option FreeRDP asks for hardware decoding only from a client that turns `FreeRDP_SoftwareGdi` off, which KRDC does not, so the kit taking upstream's version means a change to KRDC as well |
 
 ## Every patch
@@ -60,6 +60,7 @@ open, and the channel versions sit unsent on the forks (branches
 |---|---|---|---|
 | `krdpd/krdp-pointer-cache-check.patch` | the PC's `cjf krdpd install` (`krdpd.sh`), on the host's Plasma release | ours, upstream since | sent as [!292](https://invent.kde.org/plasma/krdp/-/merge_requests/292), merged 2026-12-08 as `5f4ac9f`: on master for 6.9, in no release yet, and not in `Plasma/6.8` (6.8.4 lacks it). It goes when the host's Plasma has it |
 | `krdpd/krdp-cursor-position.patch` | the same script, after the check | upstream's draft, unchanged | [!184](https://invent.kde.org/plasma/krdp/-/merge_requests/184) (Kai Uwe Broulik, a draft since 2026-06). It goes when the host's Plasma has it |
+| `krdpd/krdp-cursor-position-own-moves.patch` | the same script, on the position patch | ours | not sent; a commit on branch `cursor-position` of the local krdp clone, for a comment on !184. A viewer is not sent the position its own mouse made: sent, it pulls back a viewer that moves its pointer where the update says (measured with FreeRDP's SDL client) |
 | `pkgbuilds/krdpserver/krdp-ext-security.patch` | `krdpserver` package, krdp 6.6.7 | backport | one line of `f868133` (Plasma/6.8 as `31824f9`); in 6.8 |
 | `pkgbuilds/krdpserver/krdp-plasma-stream.patch` | `krdpserver` package | backport, rebased | `429f584c`, not in the 6.6 releases, with the server side upstream changed separately |
 | `pkgbuilds/krdpserver-6.4/krdp-ext-security.patch` | `krdpserver` package on a host with Qt before 6.10 (SteamOS 0.5.6 and earlier), krdp 6.4.5 | backport | the same line, as it applies to 6.4.5 |
@@ -83,7 +84,7 @@ pre-release, so the bump to 26.12 drops them together.
 | `krdc-bgrx-buffer.patch` | ours, upstream since | `69d12dc5` (2026-08-21), in 26.12 |
 | `krdc-fullscreen-toolbar.patch` | ours, upstream since | `1c398732` (2026-09-23), in 26.12 |
 | `krdc-clipboard-thread.patch` | backport, the thread check alone | part of `b9b97695` (2026-09-15), in 26.12 |
-| `krdc-remote-cursor-position.patch` | upstream's draft, with four fixes of ours | [!228](https://invent.kde.org/network/krdc/-/merge_requests/228); the fixes are not sent, see above |
+| `krdc-remote-cursor-position.patch` | upstream's draft, with five changes of ours | [!228](https://invent.kde.org/network/krdc/-/merge_requests/228); the fixes are not sent, see above |
 
 ### FreeRDP
 

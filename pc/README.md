@@ -17,8 +17,11 @@ the mouse at the PC shows in the stream on the Frame only as focus
 changes. This build sends the pointer's position as well (upstream's
 draft plasma/krdp!184), and
 [the kit's KRDC](../docs/krdc.md) paints the shape
-there, so the headset sees where the PC's mouse is. Any other viewer
-is served as upstream does. Until 2026-12-08 the build painted the
+there, so the headset sees where the PC's mouse is. A viewer is not
+sent the movement its own mouse made, only what moved the pointer at
+the PC or from another viewer: a viewer that moves its pointer where
+the server says, as FreeRDP's SDL client does, was pulled back
+otherwise. Until 2026-12-08 the build painted the
 pointer into the video for a viewer that asked, with an `EmbedCursor`
 key in `krdpserverrc` and `install --embed-all`; both are gone, and
 the key, if it is still in the file, is read by nothing. It was
@@ -45,9 +48,11 @@ with what follows it; under `cjf --check` only `status` and a bare
 `firewall` run.) It
 downloads the krdp release `krdpserver --version` reports, checks its
 signature against the Plasma release keys (fetching a missing one by
-fingerprint), applies the two patches (`krdp-pointer-cache-check.patch`,
-the fix for a crash on a viewer without a pointer cache, and
-`krdp-cursor-position.patch`, the position updates), builds, installs
+fingerprint), applies the three patches
+(`krdp-pointer-cache-check.patch`, the fix for a crash on a viewer
+without a pointer cache, `krdp-cursor-position.patch`, the position
+updates, and `krdp-cursor-position-own-moves.patch`, which keeps a
+viewer's own mouse movement from being sent back to it), builds, installs
 the binary and its
 private `libKRdp` under `~/.local`, writes the unit, and runs `start`.
 `--port N` picks another port, `--help` lists the rest. When a new
