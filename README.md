@@ -57,6 +57,7 @@ release, run it once, then update.
 | `cjf after-update` | what to re-check after a SteamOS update, as one command, each check ending in ok or in the command that fixes it |
 | `cjf ssh [shell [COMMAND...]]\|setup\|status` | on a PC: a shell on the Frame, or one command there, under waypipe, so its windows open on the PC (`cjf ssh shell bsmanager`); `setup` makes the ssh key, copies it to the Frame and installs the kit there when it is missing; `status` says what the Frame has |
 | `cjf krdpd install\|start\|stop\|firewall\|status\|uninstall` | on a PC: the PC's own krdpserver with its pointer in the video, a second server on port 3390 ([pc/README.md](pc/README.md)) |
+| `cjf krdc` | on a PC: that PC's desktop on the Frame, KRDC in a panel of the desktop's size |
 | `pacman-home` | pacman for the packages under `~/.local`: `-Q`, `-U`, `-R`, `check`, `outdated`, `relocate`, `keyring` |
 | `beat-saber-recent` | the songs Beat Saber played in its recent launches, at least 2 launches and 15 songs, from a history of at least 15 launches and 150 songs (`show_sessions`, `show_songs`, `keep_sessions`, `keep_songs` under `[beat-saber-recent]` in the config file); `--install-hook` sets the launch options that record every launch |
 | `bsmanager` | BSManager on the Frame in a window on a Linux PC, through waypipe |
@@ -71,9 +72,9 @@ a diff and asked about, and the file is backed up with a timestamp.
 The same `cjf`, installed on a Linux PC (`uv tool install
 git+https://github.com/curiousjtuber/curiousj-framekit`; it needs no
 `cjf init` there), runs every command above on the Frame, over ssh:
-`cjf status` at the PC is the Frame's. `cjf ssh` and `cjf krdpd` are
-the PC's own and run there. It reads `/etc/os-release` at each start
-to tell which it is on.
+`cjf status` at the PC is the Frame's. `cjf ssh`, `cjf krdpd` and
+`cjf krdc` are the PC's own and run there. It reads `/etc/os-release`
+at each start to tell which it is on.
 
 - **Which Frame:** `steamos@frame.local`, or `$CJF_FRAME`, or `host`
   under `[frame]` in `~/.config/curiousj-framekit/config.toml` on the
@@ -126,7 +127,7 @@ by their own installers.
 |---|---|
 | `src/curiousj_framekit/` | the package: `frame/` (the Frame's own: cursor, wifi, vr, controllers, rdp, panel, pkg, after-update), `install/` (the catalog and its kinds, init, status), `beatsaber/`, `shell/` (init.sh and the shims), `data/` (the KRdp manifest and patches, the KRDC build script and patch, the RDP GUI) |
 | `src/curiousj_framekit/data/pkgbuilds/` | the kit's PKGBUILDs, built for `~/.local` in `~/.cache/curiousj-framekit/build/`: emacs, krdc, fuse2, krdpserver (and krdpserver-6.4, its build for a host with Qt before 6.10: [docs/packages.md](docs/packages.md#a-build-for-each-host)), gamescope-panel, wayvr, xwayland-satellite |
-| `src/curiousj_framekit/pc/`, `remote.py` | the PC's own commands (`ssh`, `krdpd`), and the ssh that carries every other command to the Frame |
+| `src/curiousj_framekit/pc/`, `remote.py` | the PC's own commands (`ssh`, `krdpd`, `krdc`), and the ssh that carries every other command to the Frame |
 | `src/curiousj_framekit/data/krdpd/` | the PC's krdpserver, patched to send a viewer the pointer's position: the script `cjf krdpd` runs and its four patches |
 | `pc/` | [pc/README.md](pc/README.md): what a PC does for the Frame, and `cjf krdpd` at length |
 | `docs/` | [install.md](docs/install.md), [simple-installs.md](docs/simple-installs.md), [apps.md](docs/apps.md), [tailscale.md](docs/tailscale.md), [shell-init.md](docs/shell-init.md), [cursor.md](docs/cursor.md), [packages.md](docs/packages.md), [krdc.md](docs/krdc.md), [panel.md](docs/panel.md), [patches.md](docs/patches.md) (every patch the kit carries and where it stands upstream), [TRUST.md](docs/TRUST.md); and the memos: [the desktop cursor on 0.5.6](docs/desktop-cursor.md), [packages under ~/.local](docs/home-packages.md), [paru](docs/paru.md), [the proximity sensor](docs/proximity-sensor.md), [the screen reader](docs/orca-screen-reader.md), [Arch distrobox images](docs/arch-distrobox-images.md); `notes/` has the AA calibration data |

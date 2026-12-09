@@ -19,11 +19,12 @@
     pkg           build or relocate a package under ~/.local (pacman-home is its pacman)
     after-update  what to re-check after a SteamOS update, as one command
 
-On a PC each of those runs on the Frame, over ssh, and two more run on
-the PC itself:
+On a PC each of those runs on the Frame, over ssh, and three more run
+on the PC itself:
 
     ssh           a shell on the Frame under waypipe, the ssh key, what the Frame has
     krdpd         the PC's own krdpserver, telling a viewer where its pointer is
+    krdc          this PC's desktop on the Frame: KRDC in a panel of its size
 
 The Frame is steamos@frame.local, or $CJF_FRAME, or `host` under
 [frame] in ~/.config/curiousj-framekit/config.toml; a terminal gets a
@@ -54,7 +55,7 @@ from . import cmdline, pick, remote, where
 from .cmdline import Entry, Options
 from .frame import after_update, controllers, cursor, panel, pkg, rdp, vr, wifi
 from .install import commands, init, status, update
-from .pc import krdpd, ssh
+from .pc import krdc, krdpd, ssh
 
 PROG = "cjf"
 
@@ -210,6 +211,7 @@ cli.add_command(pkg.pkg)
 cli.add_command(after_update.after_update)
 cli.add_command(ssh.ssh)
 cli.add_command(krdpd.krdpd)
+cli.add_command(krdc.krdc)
 
 
 def main(argv: list[str] | None = None) -> int:

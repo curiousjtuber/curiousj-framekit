@@ -170,3 +170,7 @@ With Resolution set to "Match screen" in KRDC's settings for that host,
 it asks the server for 3840x1080, which KRdp on the PC serves as its
 two monitors side by side ([apps.md](apps.md#apps)); each remote pixel
 is one panel pixel. KRDC's `--fullscreen` wants exactly one URL.
+
+At a PC that runs the kit's server, `cjf krdc` writes this line
+itself, with the PC's size, name and port, and runs it here
+([the PC side](../pc/README.md)).

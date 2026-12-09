@@ -2,8 +2,8 @@
 
 What a PC does for a Steam Frame, as far as this kit is concerned. The
 kit's `cjf` runs on the PC too ([README](../README.md#on-a-pc)): every
-command of the Frame's is sent there over ssh, and two are the PC's
-own, `cjf ssh` and `cjf krdpd`. The PC runs Plasma 6 on Wayland;
+command of the Frame's is sent there over ssh, and three are the PC's
+own, `cjf ssh`, `cjf krdpd` and `cjf krdc`. The PC runs Plasma 6 on Wayland;
 `cjf krdpd` builds on any distribution.
 
 ## `cjf krdpd`: krdpserver-framekit
@@ -104,6 +104,29 @@ mkdir -p "$d" && printf '[Service]\nExecStart=\nExecStart=/usr/bin/krdpserver --
 ```bash
 systemctl --user daemon-reload && systemctl --user restart app-org.kde.krdpserver.service
 ```
+
+**The desktop on the Frame, in one command.** At the PC:
+
+```bash
+cjf krdc
+```
+
+starts KRDC on the Frame in a [`cjf panel`](../docs/panel.md) of this
+PC's size, connected to this server. Nothing about the PC is typed:
+the size is every enabled screen side by side as KWin arranges them,
+read from `kscreen-doctor -j`, plus 80 rows for KRDC's toolbar, so the
+picture is shown pixel for pixel and never scaled (`--pad ROWS` for
+another number, `--size WxH` for the panel's size outright); the
+address is `rdp://USER@NAME.local:PORT`, with your login name here
+(`--user`), the PC's host name (`--host` for another name or an
+address, when the Frame can't resolve `NAME.local`) and the port in
+the unit. So for three screens making 6400x1440 it runs, on the
+Frame, `cjf panel start --size 6400x1520 --fullscreen --name
+krdc-NAME -- krdc rdp://USER@NAME.local:3390`, which any PC on the
+Frame's network with the kit can do for itself. `cjf --check krdc`
+says what it would start. `cjf panel stop` ends it. KRDC keeps
+its settings per address, so a PC's first connection asks for them
+once: Resolution "Match screen", Scale off.
 
 **After a Plasma update.** The private `libKRdp` is built against that
 release's kpipewire, so run `install` again: it sees the installed

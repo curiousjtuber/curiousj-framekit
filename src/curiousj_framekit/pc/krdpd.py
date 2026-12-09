@@ -33,11 +33,13 @@ The work is one bash script, shipped with the kit, which says the rest
 in its header (`cjf -v krdpd status` logs its path). It asks nothing
 before it acts, so --yes changes nothing, and under --check only
 status and a bare firewall run: the others are named and not run. This
-is not `cjf rdp`, which is the Frame's server and runs there.
+is not `cjf rdp`, which is the Frame's server and runs there. `cjf
+krdc` shows this server's desktop on the Frame.
 """
 
 from __future__ import annotations
 
+import re
 import shlex
 from importlib import resources
 from pathlib import Path
@@ -57,6 +59,19 @@ MENU = [
     Entry("install", ("install",), "build it and start it; again after a Plasma or kit update"),
     Entry("uninstall", ("uninstall",), "stop it and remove what install put there"),
 ]
+
+
+UNIT = "krdpserver-framekit.service"
+
+
+def unit_path() -> Path:
+    return Path.home() / ".config/systemd/user" / UNIT
+
+
+def unit_port(text: str) -> int | None:
+    """The port the unit was written for, as the script reads it."""
+    m = re.search(r"^ExecStart=.*--port (\d+)", text, re.M)
+    return int(m.group(1)) if m else None
 
 
 def script() -> Path:

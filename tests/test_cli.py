@@ -26,11 +26,11 @@ class Help(unittest.TestCase):
     def test_help_lists_the_pcs_own_commands_apart(self):
         result = CliRunner().invoke(cli.cli, ["--help"])
         frame, _, pc = result.output.partition("On a PC each of those runs on the Frame")
-        for name in ("ssh", "krdpd"):
+        for name in ("ssh", "krdpd", "krdc"):
             self.assertRegex(pc, rf"\n    {name} +\S")
             self.assertNotRegex(frame, rf"\n    {name} +\S")
             self.assertTrue(cli.cli.commands[name].pc)
-        self.assertEqual([n for n, c in cli.cli.commands.items() if c.pc], ["ssh", "krdpd"])
+        self.assertEqual([n for n, c in cli.cli.commands.items() if c.pc], ["ssh", "krdpd", "krdc"])
 
     def test_menu_lines_for_the_picker(self):
         lines = cli.menu_lines(cli.entries(cli.cli))

@@ -1,6 +1,7 @@
 import contextlib
 import hashlib
 import io
+import json
 import os
 import subprocess
 import tempfile
@@ -10,7 +11,7 @@ from unittest import mock
 
 from curiousj_framekit import cli, cmdline, where
 from curiousj_framekit.cmdline import Options
-from curiousj_framekit.pc import krdpd, ssh
+from curiousj_framekit.pc import krdc, krdpd, ssh
 
 DEST = "steamos@frame.local"
 REMOTE_BIN = 'env PATH="$HOME/.local/bin:$PATH" "$HOME/.local/bin/waypipe"'
@@ -222,7 +223,8 @@ class Commands(unittest.TestCase):
 
 class OnTheFrame(unittest.TestCase):
     def test_the_pcs_commands_refuse(self):
-        for argv, what in ((["ssh"], "ssh"), (["ssh", "status"], "ssh"), (["krdpd", "status"], "krdpd")):
+        for argv, what in ((["ssh"], "ssh"), (["ssh", "status"], "ssh"), (["krdpd", "status"], "krdpd"),
+                           (["krdc"], "krdc")):
             err = io.StringIO()
             with mock.patch.object(where, "is_frame", return_value=True), \
                  mock.patch.object(where, "in_container", return_value=False), \
@@ -345,3 +347,63 @@ class Krdpd(unittest.TestCase):
             self.assertRegex(output, rf"\n    cjf krdpd {action}\b")
             self.assertRegex(krdpd.script().read_text(), rf"\n  {action}\) do_{action} ;;")
         self.assertEqual(sorted(e.label for e in krdpd.MENU), sorted(krdpd.ACTIONS))
+
+
+class Krdc(unittest.TestCase):
+    # kscreen-doctor -j, cut to what is read: three screens in a row,
+    # the middle one taller, and one that is off.
+    SCREENS = {"outputs": [
+        {"enabled": True, "pos": {"x": 0, "y": 360}, "size": {"width": 1920, "height": 1080}},
+        {"enabled": True, "pos": {"x": 1920, "y": 0}, "size": {"width": 2560, "height": 1440}},
+        {"enabled": False, "pos": {"x": 1920, "y": 720}, "size": {"width": 2560, "height": 1600}},
+        {"enabled": True, "pos": {"x": 4480, "y": 360}, "size": {"width": 1920, "height": 1080}},
+    ]}
+
+    def run_krdc(self, argv, unit="ExecStart=/x/krdpserver-framekit --plasma --port 3390\n",
+                 screens=None):
+        out = io.StringIO()
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / krdpd.UNIT
+            if unit is not None:
+                path.write_text(unit)
+            text = json.dumps(self.SCREENS if screens is None else screens)
+            with mock.patch.object(where, "is_pc", return_value=True), \
+                 mock.patch.object(where, "require_pc"), \
+                 mock.patch.object(krdpd, "unit_path", return_value=path), \
+                 mock.patch.object(krdc.socket, "gethostname", return_value="desk.lan"), \
+                 mock.patch.object(krdc.getpass, "getuser", return_value="me"), \
+                 mock.patch.object(krdc.cmdline, "output", return_value=text) as probe, \
+                 mock.patch.object(krdc.remote, "forward", return_value=0) as forward, \
+                 contextlib.redirect_stdout(out), contextlib.redirect_stderr(out):
+                code = cli.main(["krdc", *argv])
+        return code, forward, probe, out.getvalue()
+
+    def test_it_starts_krdc_in_a_panel_of_the_desktops_size(self):
+        code, forward, _, _ = self.run_krdc([])
+        self.assertEqual(code, 0)
+        self.assertEqual(forward.call_args.args[1:],
+                         ("panel", ["start", "--size", "6400x1520", "--fullscreen", "--name", "krdc-desk",
+                                    "--", "krdc", "rdp://me@desk.local:3390"]))
+
+    def test_it_takes_the_host_the_user_the_rows_and_the_name(self):
+        code, forward, _, _ = self.run_krdc(["--host", "10.0.0.2", "--user", "you", "--pad", "0",
+                                             "--name", "pc"],
+                                            unit="ExecStart=/x/k --plasma --port 3392\n")
+        self.assertEqual(forward.call_args.args[2],
+                         ["start", "--size", "6400x1440", "--fullscreen", "--name", "pc",
+                          "--", "krdc", "rdp://you@10.0.0.2:3392"])
+
+    def test_with_a_size_asks_no_screens(self):
+        code, forward, probe, _ = self.run_krdc(["--size", "3840x1160"])
+        self.assertEqual(forward.call_args.args[2][2], "3840x1160")
+        probe.assert_not_called()
+
+    def test_it_refuses_without_the_unit_or_the_screens(self):
+        for kw, said in (({"unit": None}, "cjf krdpd install"),
+                         ({"unit": "ExecStart=/x/k --plasma\n"}, "cjf krdpd install"),
+                         ({"screens": {"outputs": []}}, "no enabled screen"),
+                         ({"screens": ["odd"]}, "--size WxH")):
+            code, forward, _, output = self.run_krdc([], **kw)
+            self.assertEqual(code, 1, kw)
+            self.assertIn(said, output)
+            forward.assert_not_called()
