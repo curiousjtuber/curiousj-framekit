@@ -10,7 +10,7 @@
 KRdp sends a viewer the pointer's shape to draw at its own pointer, so
 KRDC on the Frame never shows where the PC's mouse is. This is KDE's
 krdpserver built from the krdp release of the Plasma this PC runs,
-with the kit's two patches, installed under ~/.local as a second
+with the kit's three patches, installed under ~/.local as a second
 server on port 3390 beside the distribution's on 3389: it sends the
 pointer's position with its shape, and KRDC from `cjf install krdc`
 on the Frame paints the pointer there when its Local Cursor is off.
