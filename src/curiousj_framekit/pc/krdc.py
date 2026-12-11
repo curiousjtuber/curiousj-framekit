@@ -1,17 +1,21 @@
 """cjf krdc -- this PC's desktop on the Frame: KRDC in a panel of its size.
 
-    cjf krdc [--host NAME] [--user NAME] [--size WxH] [--pad ROWS] [--name NAME]
+    cjf krdc [--host NAME] [--user NAME] [--size WxH|NAME] [--pad-height ROWS] [--pad-width COLS] [--name NAME]
 
 Starts KRDC on the Frame, over ssh, in a `cjf panel` the size of this
 PC's desktop, connected to the server `cjf krdpd` runs here. Nothing
 about the PC is typed, so no PC needs a script of its own on the
-Frame: it is `cjf panel start --size WxH --fullscreen --name NAME --
-krdc rdp://USER@HOST:PORT` there, with each part worked out here.
+Frame: it is `cjf panel start --size WxH --pad-height ROWS
+--fullscreen --name NAME -- krdc rdp://USER@HOST:PORT` there, with
+each part worked out here.
 
---size  the panel's size outright. Default: every enabled screen side
-        by side as KWin arranges them, from kscreen-doctor, plus --pad
-        rows, so the picture is shown pixel for pixel, never scaled.
---pad   rows beyond the desktop's, for KRDC's toolbar: default 80.
+--size  the desktop's size, as WxH or one of `cjf panel`'s names
+        (qhd, 4k, dfhd, ...). Default: every enabled screen side by
+        side as KWin arranges them, from kscreen-doctor.
+--pad-height  rows the panel gets beyond --size's, for KRDC's
+        toolbar: default 80. The panel is W by H plus these, so the
+        picture is shown pixel for pixel, never scaled.
+--pad-width  columns the panel gets beyond --size's: default none.
 --user  the login name KRDC gives: default yours here.
 --host  this PC as the Frame reaches it: default its host name with
         .local; another name or an address when the Frame can't
@@ -31,13 +35,13 @@ from __future__ import annotations
 
 import getpass
 import json
-import re
 import socket
 
 import click
 
 from .. import cmdline, remote, where
 from ..cmdline import Error, Options, pass_options
+from ..frame import panel
 from . import krdpd
 
 # Rows a panel gets beyond the desktop's own. KRDC's full-screen
@@ -69,11 +73,11 @@ def detect_size(opts: Options) -> tuple[int, int]:
     text = cmdline.output(opts, ["kscreen-doctor", "-j"])
     if not text:
         raise Error("kscreen-doctor did not say what screens this desktop has "
-                    "(it needs the Plasma session's environment); --size WxH gives the panel's size")
+                    "(it needs the Plasma session's environment); --size WxH gives the desktop's size")
     try:
         return desktop_size(json.loads(text))
     except (ValueError, KeyError, TypeError, AttributeError):
-        raise Error("kscreen-doctor -j was not what the kit reads; --size WxH gives the panel's size") from None
+        raise Error("kscreen-doctor -j was not what the kit reads; --size WxH gives the desktop's size") from None
 
 
 def short_name() -> str:
@@ -85,21 +89,26 @@ def local_name() -> str:
     return short_name() + ".local"
 
 
-def panel_argv(size: tuple[int, int], name: str, url: str) -> list[str]:
-    """What follows `cjf panel` on the Frame."""
-    return ["start", "--size", f"{size[0]}x{size[1]}", "--fullscreen", "--name", name, "--", "krdc", url]
+def panel_argv(size: tuple[int, int], pad_width: int, pad_height: int, name: str, url: str) -> list[str]:
+    """What follows `cjf panel` on the Frame. The size is the
+    desktop's and the padding is the panel's to add."""
+    pad = (["--pad-height", str(pad_height)] if pad_height else []) + \
+          (["--pad-width", str(pad_width)] if pad_width else [])
+    return ["start", "--size", f"{size[0]}x{size[1]}", *pad, "--fullscreen", "--name", name, "--", "krdc", url]
 
 
 @click.command("krdc", cls=cmdline.Command, help=__doc__, pc=True,
                short_help="this PC's desktop on the Frame: KRDC in a panel of its size")
 @click.option("--host", default=None, help="This PC as the Frame reaches it; default its name with .local.")
 @click.option("--user", default=None, help="The login name KRDC gives; default yours here.")
-@click.option("--size", default=None, help="The panel's size, WxH, in place of the desktop's plus --pad.")
-@click.option("--pad", type=click.IntRange(0), default=PAD_ROWS, show_default=True,
-              help="Rows beyond the desktop's, for KRDC's toolbar.")
+@click.option("--size", default=None, help="The desktop's size, WxH or a name such as qhd or 4k; default what kscreen-doctor says.")
+@click.option("--pad-height", type=click.IntRange(0), default=PAD_ROWS, show_default=True, metavar="ROWS",
+              help="Rows the panel gets beyond --size's, for KRDC's toolbar.")
+@click.option("--pad-width", type=click.IntRange(0), default=0, metavar="COLS",
+              help="Columns the panel gets beyond --size's; default none.")
 @click.option("--name", default=None, help="The panel's name; default krdc- and this PC's name.")
 @pass_options
-def krdc(opts: Options, host: str | None, user: str | None, size: str | None, pad: int,
+def krdc(opts: Options, host: str | None, user: str | None, size: str | None, pad_height: int, pad_width: int,
          name: str | None) -> int:
     where.require_pc("krdc")
     try:
@@ -108,13 +117,6 @@ def krdc(opts: Options, host: str | None, user: str | None, size: str | None, pa
         port = None
     if port is None:
         raise Error(f"no {cmdline.tilde(krdpd.unit_path())} with a port: cjf krdpd install")
-    if size:
-        m = re.fullmatch(r"(\d+)[xX](\d+)", size.strip())
-        if not m:
-            raise Error(f"--size wants WIDTHxHEIGHT in pixels, like 3840x1160; got {size!r}")
-        wh = int(m.group(1)), int(m.group(2))
-    else:
-        w, h = detect_size(opts)
-        wh = w, h + pad
+    wh = panel.parse_size(size) if size else detect_size(opts)
     url = f"rdp://{user or getpass.getuser()}@{host or local_name()}:{port}"
-    return remote.forward(opts, "panel", panel_argv(wh, name or f"krdc-{short_name()}", url))
+    return remote.forward(opts, "panel", panel_argv(wh, pad_width, pad_height, name or f"krdc-{short_name()}", url))

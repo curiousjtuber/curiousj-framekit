@@ -41,6 +41,11 @@ class Sizes(unittest.TestCase):
             panel.parse_size("wide")
         self.assertIn("qhd", str(caught.exception))
 
+    def test_pad_adds_columns_and_rows(self):
+        self.assertEqual(panel.padded((3840, 1080), 0, 80), (3840, 1160))
+        self.assertEqual(panel.padded((3840, 1080), 16, 0), (3856, 1080))
+        self.assertEqual(panel.padded((3840, 1080), 0, 0), (3840, 1080))
+
     def test_default_width_keeps_the_panel_a_metre_and_a_half_tall(self):
         self.assertEqual(panel.default_width(1920, 1080), 2.67)
         self.assertEqual(panel.default_width(3840, 1080), 5.33)

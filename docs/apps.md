@@ -183,7 +183,7 @@ and which krdp it is depends on the host's Qt
 ## `cjf panel`
 
 ```bash
-cjf panel start [--size WxH|NAME] [--width METRES] [--name NAME] [--fullscreen] [--wayland] [--env VAR=VALUE] -- COMMAND
+cjf panel start [--size WxH|NAME] [--pad-height ROWS] [--pad-width COLS] [--width METRES] [--name NAME] [--fullscreen] [--wayland] [--env VAR=VALUE] -- COMMAND
 ```
 
 Runs any app in a SteamVR panel of its own with a screen of exactly

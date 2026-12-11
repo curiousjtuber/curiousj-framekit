@@ -134,6 +134,12 @@ of `WxH`, in either case: `cjf panel start --size qhd -- COMMAND`.
 
 There is no `2k`: it is said of 2560x1440 and of 2048x1080 both.
 
+`--pad-height ROWS` on `cjf panel start` makes the panel that many
+rows taller than `--size`: `--size dfhd --pad-height 80` is a
+3840x1160 panel. It is for an app that shows a picture of `--size`
+under a bar of its own, as KRDC does under its toolbar
+([krdc.md](krdc.md)). `--pad-width COLS` makes it wider the same way.
+
 ## SteamOS's Desktop Mode in a panel
 
 ```sh
@@ -191,5 +197,6 @@ two monitors side by side ([apps.md](apps.md#apps)); each remote pixel
 is one panel pixel. KRDC's `--fullscreen` wants exactly one URL.
 
 At a PC that runs the kit's server, `cjf krdc` writes this line
-itself, with the PC's size, name and port, and runs it here
+itself, with the PC's size, `--pad-height 80`, name and port, and runs it
+here
 ([the PC side](../pc/README.md)).

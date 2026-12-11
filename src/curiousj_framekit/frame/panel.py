@@ -8,7 +8,8 @@ for pixel. It is the kit's build of gamescope (`cjf install
 gamescope-panel`), 3.17.1, whose VR backend starts above 1080p; the
 host's 3.16.30 aborts there.
 
-    cjf panel start [--size WxH|NAME] [--width METRES] [--name NAME] [--fullscreen] [--wayland] [--env VAR=VALUE]... [--] COMMAND [ARGS...]
+    cjf panel start [--size WxH|NAME] [--pad-height ROWS] [--pad-width COLS] [--width METRES] [--name NAME]
+                    [--fullscreen] [--wayland] [--env VAR=VALUE]... [--] COMMAND [ARGS...]
     cjf panel desktop [--size WxH|NAME] [--width METRES] [--name NAME]
     cjf panel stop [NAME]
     cjf panel status
@@ -21,6 +22,12 @@ host's 3.16.30 aborts there.
               and 2160p for the same by height; uwfhd 2560x1080 and
               uwqhd 3440x1440, the 21:9 ones; dfhd 3840x1080 and dqhd
               5120x1440, two monitors side by side.
+--pad-height  rows the panel gets beyond --size's, so its screen is
+              W by H plus these: default none. For an app that shows
+              a picture of --size with a bar of its own above it, as
+              KRDC's toolbar is.
+--pad-width   columns the panel gets beyond --size's, the same way:
+              default none.
 --width       how wide the panel is, in metres: default 1.5 m tall, so
               2.67 m for 16:9 (the session's own) and 5.33 m for
               3840x1080. SteamVR's dashboard places it; its bar moves it.
@@ -118,6 +125,10 @@ def parse_size(text: str) -> tuple[int, int]:
         raise Error(f"--size wants WIDTHxHEIGHT in pixels, like 3840x1080, or a name "
                     f"({', '.join(SIZE_NAMES)}); got {text!r}")
     return int(m.group(1)), int(m.group(2))
+
+
+def padded(size: tuple[int, int], pad_width: int, pad_height: int) -> tuple[int, int]:
+    return size[0] + pad_width, size[1] + pad_height
 
 
 def default_size() -> str:
@@ -302,6 +313,10 @@ def launch(opts: Options, binary: Path, name: str, size: tuple[int, int], width_
 @panel.command(cls=cmdline.Command, help="Start COMMAND in a panel of its own.",
                context_settings={"ignore_unknown_options": True, "allow_interspersed_args": False})
 @click.option("--size", default=None, help="WIDTHxHEIGHT in pixels, or a name such as qhd or 4k; default 1920x1080, or [panel] size in the config.")
+@click.option("--pad-height", type=click.IntRange(0), default=0, metavar="ROWS",
+              help="Rows the panel gets beyond --size's; default none.")
+@click.option("--pad-width", type=click.IntRange(0), default=0, metavar="COLS",
+              help="Columns the panel gets beyond --size's; default none.")
 @click.option("--width", "width_m", type=float, default=None, help="The panel's width in metres; default 1.5 m tall.")
 @click.option("--name", default=None, help="The panel's name; default the command's.")
 @click.option("--fullscreen", is_flag=True, help="Every window the size of the panel.")
@@ -309,13 +324,14 @@ def launch(opts: Options, binary: Path, name: str, size: tuple[int, int], width_
 @click.option("--env", "env_items", multiple=True, metavar="VAR=VALUE", help="More for the app's environment.")
 @click.argument("command", nargs=-1, type=click.UNPROCESSED, required=True)
 @pass_options
-def start(opts: Options, size: str | None, width_m: float | None, name: str | None,
+def start(opts: Options, size: str | None, pad_height: int, pad_width: int, width_m: float | None, name: str | None,
           fullscreen: bool, wayland: bool, env_items: tuple[str, ...], command: tuple[str, ...]) -> int:
     binary = require_gamescope()
     exe = shutil.which(command[0])
     if not exe:
         raise Error(f"no {command[0]} on PATH")
-    return launch(opts, binary, name or Path(command[0]).name, parse_size(size or default_size()), width_m,
+    wh = padded(parse_size(size or default_size()), pad_width, pad_height)
+    return launch(opts, binary, name or Path(command[0]).name, wh, width_m,
                   fullscreen, wayland, environment(wayland, list(env_items)), [exe, *command[1:]], " ".join(command))
 
 

@@ -382,7 +382,7 @@ class Krdc(unittest.TestCase):
         code, forward, _, _ = self.run_krdc([])
         self.assertEqual(code, 0)
         self.assertEqual(forward.call_args.args[1:],
-                         ("panel", ["start", "--size", "6400x1520", "--fullscreen", "--name", "krdc-desk",
+                         ("panel", ["start", "--size", "6400x1440", "--pad-height", "80", "--fullscreen", "--name", "krdc-desk",
                                     "--", "krdc", "rdp://me@desk.local:3390"]))
 
     def test_a_virtual_monitor_counts(self):
@@ -393,20 +393,31 @@ class Krdc(unittest.TestCase):
             {"pos": {"x": 1920, "y": 0}, "size": {"width": 2560, "height": 1440}},
         ]}
         code, forward, _, _ = self.run_krdc([], screens=screens)
-        self.assertEqual(forward.call_args.args[2][2], "4480x1520")
+        self.assertEqual(forward.call_args.args[2][2:5], ["4480x1440", "--pad-height", "80"])
 
     def test_it_takes_the_host_the_user_the_rows_and_the_name(self):
-        code, forward, _, _ = self.run_krdc(["--host", "10.0.0.2", "--user", "you", "--pad", "0",
+        code, forward, _, _ = self.run_krdc(["--host", "10.0.0.2", "--user", "you", "--pad-height", "0",
                                              "--name", "pc"],
                                             unit="ExecStart=/x/k --plasma --port 3392\n")
         self.assertEqual(forward.call_args.args[2],
                          ["start", "--size", "6400x1440", "--fullscreen", "--name", "pc",
                           "--", "krdc", "rdp://you@10.0.0.2:3392"])
 
-    def test_with_a_size_asks_no_screens(self):
-        code, forward, probe, _ = self.run_krdc(["--size", "3840x1160"])
-        self.assertEqual(forward.call_args.args[2][2], "3840x1160")
-        probe.assert_not_called()
+    def test_with_a_size_asks_no_screens_and_still_pads(self):
+        for argv, sent in ((["--size", "3840x1080"], ["3840x1080", "--pad-height", "80", "--fullscreen"]),
+                           (["--size", "QHD", "--pad-height", "40", "--pad-width", "16"],
+                            ["2560x1440", "--pad-height", "40", "--pad-width", "16", "--fullscreen"]),
+                           (["--size", "dfhd", "--pad-height", "0"], ["3840x1080", "--fullscreen"])):
+            code, forward, probe, _ = self.run_krdc(argv)
+            self.assertEqual(code, 0, argv)
+            self.assertEqual(forward.call_args.args[2][2:2 + len(sent)], sent, argv)
+            probe.assert_not_called()
+
+    def test_a_size_that_is_none_is_refused(self):
+        code, forward, _, output = self.run_krdc(["--size", "wide"])
+        self.assertEqual(code, 1)
+        self.assertIn("--size wants", output)
+        forward.assert_not_called()
 
     def test_it_refuses_without_the_unit_or_the_screens(self):
         for kw, said in (({"unit": None}, "cjf krdpd install"),
