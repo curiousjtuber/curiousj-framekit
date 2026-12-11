@@ -1,0 +1,21 @@
+krdp 6.6.7: the Plasma session sends the pointer's position as the
+protocol's fixed-point numbers. pointer_motion_absolute takes
+wl_fixed_t, 24.8 fixed point, and the session passed it doubles, which
+C++ converts to the integer of the same value: KWin read 1/256 of
+every coordinate, and the pointer stayed within a few pixels of the
+top left corner wherever the client pointed (where it set off the
+screen edge's Overview). The axis calls beside it convert already.
+Ours, not upstream: 6.8 sends input through KWin's EIS interface
+instead.
+
+--- a/src/PlasmaScreencastV1Session.cpp
++++ b/src/PlasmaScreencastV1Session.cpp
+@@ -234,7 +234,7 @@
+         auto me = std::static_pointer_cast<QMouseEvent>(event);
+         auto position = me->position();
+         auto logicalPosition = QPointF{(position.x() / size().width()) * logicalSize().width(), (position.y() / size().height()) * logicalSize().height()};
+-        d->remoteInterface->pointer_motion_absolute(logicalPosition.x(), logicalPosition.y());
++        d->remoteInterface->pointer_motion_absolute(wl_fixed_from_double(logicalPosition.x()), wl_fixed_from_double(logicalPosition.y()));
+         break;
+     }
+     case QEvent::Wheel: {

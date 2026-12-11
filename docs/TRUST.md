@@ -94,7 +94,7 @@ database's checksum alone.
 KRDC below: the krdp, kpipewire and extra-cmake-modules tarballs come
 from download.kde.org with their BLAKE2 sums in the PKGBUILD, recorded
 after a check against the Plasma and Frameworks release signatures;
-qtkeychain is a git source pinned to a commit; the three patches are
+qtkeychain is a git source pinned to a commit; the four patches are
 in this repo with their sums. It links the host's FreeRDP and
 Frameworks and installs under `~/.local` through `pacman-home -U`,
 unsandboxed, as a distribution's krdp would be; KWin grants it the

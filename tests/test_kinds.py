@@ -107,7 +107,8 @@ class KrdpserverPackage(unittest.TestCase):
         self.assertEqual(ver, "6.6.7")
         self.assertIn("freerdp", deps)
         self.assertEqual(sorted(p.name for p in directory.glob("*.patch")),
-                         ["krdp-ext-security.patch", "krdp-fake-input-authenticate.patch", "krdp-plasma-stream.patch"])
+                         ["krdp-ext-security.patch", "krdp-fake-input-authenticate.patch",
+                          "krdp-fake-input-fixed-position.patch", "krdp-plasma-stream.patch"])
         self.assertFalse(any(p.is_symlink() for p in directory.glob("*.patch")))
 
 

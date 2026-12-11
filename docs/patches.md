@@ -64,6 +64,7 @@ open, and the channel versions sit unsent on the forks (branches
 | `pkgbuilds/krdpserver/krdp-ext-security.patch` | `krdpserver` package, krdp 6.6.7 | backport | one line of `f868133` (Plasma/6.8 as `31824f9`); in 6.8 |
 | `pkgbuilds/krdpserver/krdp-plasma-stream.patch` | `krdpserver` package | backport, rebased | `429f584c`, not in the 6.6 releases, with the server side upstream changed separately |
 | `pkgbuilds/krdpserver/krdp-fake-input-authenticate.patch` | `krdpserver` package | ours, not upstream | not sent: 6.8 sends input through KWin's EIS interface instead. The 6.6 Plasma session never authenticates its fake input device, and KWin drops such a device's events |
+| `pkgbuilds/krdpserver/krdp-fake-input-fixed-position.patch` | `krdpserver` package, after the one above | ours, not upstream | not sent, for the same reason. The 6.6 Plasma session passes the pointer's position as doubles where the protocol takes fixed point, so KWin reads 1/256 of it and the pointer stays in the top left corner |
 
 ### KRDC (the RDP and VNC client)
 
