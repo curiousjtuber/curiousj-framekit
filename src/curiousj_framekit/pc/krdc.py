@@ -51,10 +51,12 @@ def desktop_size(doc: dict) -> tuple[int, int]:
     """The desktop as KRdp serves it under --plasma, from
     `kscreen-doctor -j`: the box around the enabled screens, each at
     the size KWin lays it out with (a scaled or turned screen's own,
-    not its mode's)."""
+    not its mode's). A screen with no "enabled" at all is on: a
+    virtual one, krfb-virtualmonitor's, is listed that way, and is
+    part of the desktop KRdp streams."""
     right = bottom = 0
     for out in doc.get("outputs", []):
-        if not out.get("enabled"):
+        if not out.get("enabled", True):
             continue
         right = max(right, out["pos"]["x"] + out["size"]["width"])
         bottom = max(bottom, out["pos"]["y"] + out["size"]["height"])

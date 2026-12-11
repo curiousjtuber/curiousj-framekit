@@ -385,6 +385,16 @@ class Krdc(unittest.TestCase):
                          ("panel", ["start", "--size", "6400x1520", "--fullscreen", "--name", "krdc-desk",
                                     "--", "krdc", "rdp://me@desk.local:3390"]))
 
+    def test_a_virtual_monitor_counts(self):
+        # krfb-virtualmonitor's screen, as kscreen-doctor lists it: no
+        # "enabled" key at all.
+        screens = {"outputs": [
+            {"enabled": True, "pos": {"x": 0, "y": 0}, "size": {"width": 1920, "height": 1080}},
+            {"pos": {"x": 1920, "y": 0}, "size": {"width": 2560, "height": 1440}},
+        ]}
+        code, forward, _, _ = self.run_krdc([], screens=screens)
+        self.assertEqual(forward.call_args.args[2][2], "4480x1520")
+
     def test_it_takes_the_host_the_user_the_rows_and_the_name(self):
         code, forward, _, _ = self.run_krdc(["--host", "10.0.0.2", "--user", "you", "--pad", "0",
                                              "--name", "pc"],
