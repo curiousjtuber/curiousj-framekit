@@ -28,9 +28,8 @@ In the order they depend on each other. Two have been through
 already. KPipeWire's cursor bitmap size, sent as
 [!285](https://invent.kde.org/plasma/kpipewire/-/merge_requests/285)
 and merged 2026-10-13 as `d5dbf359`: in 6.8.1, 6.7.6 and 6.6.7, the
-last being what the `krdpserver` package builds on a host with Qt
-6.10, so only its build for an older Qt, krdp 6.4.5, still carries
-the patch. And KRdp's pointer cache check, sent as
+last being what the `krdpserver` package builds, so nothing carries
+the patch any more. And KRdp's pointer cache check, sent as
 [!292](https://invent.kde.org/plasma/krdp/-/merge_requests/292) and
 merged 2026-12-08 as `5f4ac9f`, unchanged: on master, which becomes
 6.9, and not picked to `Plasma/6.8`, so no release has it yet and
@@ -64,15 +63,6 @@ open, and the channel versions sit unsent on the forks (branches
 | `krdpd/krdp-repeated-move.patch` | the same script, last | ours, not upstream | sent as [!306](https://invent.kde.org/plasma/krdp/-/merge_requests/306) on 2026-12-09, open. A move to where the viewer's pointer already is, which Microsoft's client for macOS sends while the PC's mouse moves, is dropped: passed on, it pulled the PC's pointer back to the Mac's. Stock krdp has the fault, seen with the Mac on the distribution's 6.8.4. It goes when the host's Plasma has it |
 | `pkgbuilds/krdpserver/krdp-ext-security.patch` | `krdpserver` package, krdp 6.6.7 | backport | one line of `f868133` (Plasma/6.8 as `31824f9`); in 6.8 |
 | `pkgbuilds/krdpserver/krdp-plasma-stream.patch` | `krdpserver` package | backport, rebased | `429f584c`, not in the 6.6 releases, with the server side upstream changed separately |
-| `pkgbuilds/krdpserver-6.4/krdp-ext-security.patch` | `krdpserver` package on a host with Qt before 6.10 (SteamOS 0.5.6 and earlier), krdp 6.4.5 | backport | the same line, as it applies to 6.4.5 |
-| `pkgbuilds/krdpserver-6.4/krdp-plasma-stream.patch` | the same | backport, rebased | `429f584c`, as it applies to 6.4.5 |
-
-### KPipeWire
-
-| Patch | Applied by | Kind | Upstream |
-|---|---|---|---|
-| `pkgbuilds/krdpserver-6.4/kpipewire-cursor-bitmap-size.patch` | the same, kpipewire 6.4.5 | ours, upstream since | sent as [!285](https://invent.kde.org/plasma/kpipewire/-/merge_requests/285), merged 2026-10-13 as `d5dbf359` and picked to the stable branches: in 6.8.1, 6.7.6 and 6.6.7. 6.4 gets no more releases, so the package keeps it |
-| `pkgbuilds/krdpserver-6.4/kpipewire-ffmpeg-profiles.patch` | the same, kpipewire 6.4.5 | ours, upstream since | 6.5 builds with ffmpeg 8 through fallback defines; this is the rename alone |
 
 ### KRDC (the RDP and VNC client)
 

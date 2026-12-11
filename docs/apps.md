@@ -145,26 +145,16 @@ rest; nothing starts by itself.
   all in SteamOS's image; run it on the host, from either desktop.
 
 The package is built on the Frame against the host's own FreeRDP,
-Frameworks and Qt in a few minutes, under `~/.local/lib/krdpserver`,
-and which krdp it is depends on the host's Qt
-([packages.md](packages.md#a-build-for-each-host)):
+Frameworks and Qt in a few minutes, under `~/.local/lib/krdpserver`.
 
-- **Qt 6.10 or later, SteamOS 0.5.11 (and its betas since 0.5.7):
-  krdp 6.6.7.** Its PKGBUILD
+- **It is krdp 6.6.7,** which asks for Qt 6.10: SteamOS 0.5.11, or a
+  beta since 0.5.7. Its PKGBUILD
   (`src/curiousj_framekit/data/pkgbuilds/krdpserver/`) says why that
   release, the last of the Plasma 0.5.11 runs, and what it carries:
   a kpipewire of its own, 6.6.7 for its cursor fix, qtkeychain, and
   two patches to krdp ([patches.md](patches.md)). 6.6.7 offers clients
   TLS security, not NLA, and checks the name and password itself once
   they connect; NLA comes back with krdp 6.8.
-- **Qt before 6.10, SteamOS 0.5.6 and earlier: krdp 6.4.5**
-  (`pkgbuilds/krdpserver-6.4/`), the newest release that builds
-  there, with NLA, and with a kpipewire patched for the cursor and for
-  ffmpeg 8. It is for a Frame that has not taken 0.5.11 yet.
-- **After the update that brings Qt 6.10,** `cjf installed` shows the
-  package as outdated and says it is the other host's build; `cjf
-  update` builds this host's.
-
 - **No permission bypass.** It is unsandboxed, so KWin grants it the
   capture through the desktop file the package puts in
   `~/.local/share/applications`, whose Exec is the binary.

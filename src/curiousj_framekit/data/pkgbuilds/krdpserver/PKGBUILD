@@ -8,14 +8,11 @@
 # 2026-12-01, and its betas had them from 0.5.7): 6.6.7 asks for Qt
 # 6.10 and Frameworks 6.22, which 0.5.11 meets and 0.5.6, with Qt 6.8
 # and Frameworks 6.14, did not.
-# A host with Qt before 6.10 gets ../krdpserver-6.4 instead, the same
-# package at krdp 6.4.5: the catalog's variant for krdpserver says
-# which, and cjf install picks by the host's qt6-base. krdp links kpipewire, never KWin, so
-# it needs no match with the Plasma around it; krdp 6.8 is still out,
+# krdp links kpipewire, never KWin, so it needs no match with the Plasma around it; krdp 6.8 is still out,
 # asking KWin for a screencast protocol version only KWin 6.7 has.
 # 6.6.7 offers a client TLS security only, no NLA, and checks the name
 # and password itself once the client is connected; NLA against a SAM
-# file is krdp 6.8's, and 6.4.5 had NLA of its own.
+# file is krdp 6.8's.
 # krdp-ext-security.patch is one line of 6.8's fix for FreeRDP 3.32
 # turning extended security on by default: nothing on the host's older
 # FreeRDP, ready for the update that brings 3.32. One thing 6.6.7 gets

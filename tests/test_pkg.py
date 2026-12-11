@@ -152,15 +152,18 @@ class Pkgbuilds(unittest.TestCase):
         base = pkg.pkgbuilds_dir()
         self.assertEqual(base.parts[-3:], ("curiousj_framekit", "data", "pkgbuilds"))
         self.assertEqual(sorted(d.name for d in base.iterdir() if (d / "PKGBUILD").is_file()),
-                         ["emacs", "fuse2", "gamescope-panel", "krdc", "krdpserver", "krdpserver-6.4", "wayvr",
-                          "xwayland-satellite"])
-        # Two PKGBUILDs of the one package: the column pacman-home
-        # outdated prints is the one for this host.
-        self.assertEqual(pkg.pkgbuild_versions({"krdpserver-6.4"})["krdpserver"], "6.6.7")
-        self.assertEqual(pkg.pkgbuild_versions({"krdpserver"})["krdpserver"], "6.4.5")
+                         ["emacs", "fuse2", "gamescope-panel", "krdc", "krdpserver", "wayvr", "xwayland-satellite"])
+        self.assertEqual(pkg.pkgbuild_versions()["krdpserver"], "6.6.7")
         name, ver, rel, _ = pkg.pkgbuild_info(base / "fuse2")
         self.assertEqual(name, "fuse2")
         self.assertTrue(ver and rel)
+
+    def test_each_items_pkgbuild_is_its_package(self):
+        from curiousj_framekit.install import catalog
+        for item in catalog.load().values():
+            if item.get("pkgbuild"):
+                name, _, _, _ = pkg.pkgbuild_info(pkg.pkgbuilds_dir() / item["pkgbuild"])
+                self.assertEqual(name, item["package"], item.name)
 
     def test_stage_copies_into_the_cache_dir(self):
         from unittest import mock

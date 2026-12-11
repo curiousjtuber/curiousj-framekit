@@ -28,39 +28,10 @@ still needs the `env` prefix BSManager's has. The header of each
 PKGBUILD says
 what it leaves out and why.
 
-### A build for each host
-
-SteamOS releases differ in what they can build, and one package
-depends on it: krdp 6.6.7 asks for Qt 6.10, which SteamOS has from
-0.5.11 (its betas from 0.5.7) and 0.5.6 had not. So `krdpserver` has
-two PKGBUILDs, `krdpserver/` (6.6.7) and
-`krdpserver-6.4/` (6.4.5), and the catalog says when the second
-applies, as a dependency asked of the host's own packages:
-
-```toml
-[[item.krdpserver.variant]]
-when = "qt6-base<6.10"
-pkgbuild = "krdpserver-6.4"
-host = "a host with Qt before 6.10 (SteamOS 0.5.6 and earlier)"
-```
-
-- **`cjf install krdpserver`** builds the one for this host, and names
-  it. The question is what the build needs, not which channel the
-  Frame follows: when 0.5.11 went from beta to stable on 2026-12-01,
-  no answer changed and nothing was rebuilt. A build is named the same
-  way, by its Qt and the releases that have it.
-- **`cjf installed` and `cjf outdated`** show the package as outdated
-  when the other host's build is installed, as after the update
-  that brings Qt 6.10, and say which build it is; `cjf update`
-  builds this host's, a downgrade included.
-- **Both are the package `krdpserver`,** so one replaces the other,
-  and their versions must differ: that is what tells them apart.
-- **By name,** `cjf pkg build krdpserver-6.4` builds that directory
-  whatever the host.
-
-The other packages have one PKGBUILD for both: krdc keeps
-extra-cmake-modules 6.20.0, the last that takes the CMake 3.29 of
-SteamOS 0.5.6, and gamescope-panel is 3.17.1 on both.
+The kit builds for SteamOS 0.5.11 and later: krdp 6.6.7 asks for Qt
+6.10, which SteamOS has from 0.5.11 (its betas from 0.5.7), and the
+second `krdpserver` PKGBUILD for an older Qt, krdp 6.4.5, went on
+2026-12-11.
 
 By hand, from a checkout:
 
