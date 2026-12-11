@@ -25,15 +25,12 @@ class ConfState(unittest.TestCase):
         self.assertEqual(cursor.conf_state(cursor.ON_TEXT, None), ("on", "default"))
         self.assertEqual(cursor.conf_state(cursor.ON_TEXT, True), ("on", "chosen"))
         self.assertEqual(cursor.conf_state(cursor.OFF_TEXT, False), ("off", "chosen"))
-        self.assertEqual(cursor.conf_state("# steam-frame-utils: sw-cursor off\nKWIN_FORCE_SW_CURSOR=0\n",
-                                           None), ("off", "chosen"))
         self.assertEqual(cursor.conf_state("SOMETHING=1\n", None), ("", "other"))
 
     def test_entry_text_and_recognition(self):
         text = cursor.entry_text("/home/steamos/.local/bin/cjf")
         self.assertIn("Exec=/home/steamos/.local/bin/cjf cursor apply\n", text)
         self.assertTrue(cursor.is_our_entry(text))
-        self.assertTrue(cursor.is_our_entry("[Desktop Entry]\nName=steam-frame-utils cursor size\n"))
         self.assertFalse(cursor.is_our_entry("[Desktop Entry]\nName=something else\n"))
 
 
@@ -80,23 +77,6 @@ class SoftwareCursor(unittest.TestCase):
         self.assertEqual(self.run_set("auto"), 100)
         self.assertEqual(self.conf.read_text(), cursor.ON_TEXT)
         self.assertEqual(self.run_set("auto"), 0)
-
-    def test_auto_keeps_a_choice_and_carries_an_old_marker(self):
-        self.conf.parent.mkdir(parents=True)
-        self.conf.write_text("# steam-frame-utils: sw-cursor off\nKWIN_FORCE_SW_CURSOR=0\n")
-        self.assertEqual(self.run_set("auto"), 0)
-        self.assertEqual(self.conf.read_text(),
-                         "# steam-frame-utils: sw-cursor off\nKWIN_FORCE_SW_CURSOR=0\n")
-        self.assertIs(config.get("cursor", "software"), False)
-        self.assertFalse(self.entry.exists())
-
-    def test_old_entry_is_replaced(self):
-        old = self.home / ".config/autostart" / cursor.OLD_ENTRY_NAME
-        old.parent.mkdir(parents=True)
-        old.write_text("[Desktop Entry]\nName=steam-frame-utils cursor size\nExec=x\n")
-        self.run_set("on")
-        self.assertFalse(old.exists())
-        self.assertTrue(self.entry.is_file())
 
     def test_other_file_is_left_alone_by_auto(self):
         self.conf.parent.mkdir(parents=True)

@@ -64,7 +64,6 @@ from ..frame import steam
 APPID = 620980
 SONG_LINE = re.compile(r"^\[(\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d)\] (.*) \[BeatmapLevel:.*$")
 CUSTOM = re.compile(r"^custom_level_[0-9a-f]+ \((.*)\)$")
-OLD_HIST = Path.home() / ".local/state/steam-frame-utils/beat-saber-songs.tsv"
 SECTION = "beat-saber-recent"
 DEFAULTS = {"show_sessions": 2, "show_songs": 15, "keep_sessions": 15, "keep_songs": 150}
 
@@ -107,14 +106,11 @@ def songs_from_logs(directory: Path) -> list[str]:
     return out
 
 
-def read_history(*paths: Path) -> list[str]:
-    out = []
-    for p in paths:
-        try:
-            out += [ln for ln in p.read_text().splitlines() if ln]
-        except OSError:
-            pass
-    return out
+def read_history(path: Path) -> list[str]:
+    try:
+        return [ln for ln in path.read_text().splitlines() if ln]
+    except OSError:
+        return []
 
 
 def minimum(key: str) -> int:
@@ -199,7 +195,7 @@ def install_hook(hook: str) -> int:
 def record(directory: Path) -> None:
     hist = history_path()
     hist.parent.mkdir(parents=True, exist_ok=True)
-    lines = newest(read_history(hist, OLD_HIST) + songs_from_logs(directory),
+    lines = newest(read_history(hist) + songs_from_logs(directory),
                    minimum("keep_sessions"), minimum("keep_songs"))
     fd, tmp = tempfile.mkstemp(prefix=hist.name + ".", dir=hist.parent)
     with os.fdopen(fd, "w") as f:
@@ -228,7 +224,7 @@ def cli(opts: Options, count: int | None, all_: bool, do_record: bool, do_instal
     if do_record:
         record(directory)
         return 0
-    lines = read_history(history_path(), OLD_HIST) + songs_from_logs(directory)
+    lines = read_history(history_path()) + songs_from_logs(directory)
     if not lines:
         print("no songs: none in the Unity logs, none recorded (see --help)")
         return 0

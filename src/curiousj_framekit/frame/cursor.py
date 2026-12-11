@@ -57,11 +57,8 @@ from . import desktops
 CONF_NAME = "90-kwin-software-cursor.conf"
 ON_TEXT = "KWIN_FORCE_SW_CURSOR=1\n"
 OFF_TEXT = "KWIN_FORCE_SW_CURSOR=0\n"
-OLD_MARKER = "# steam-frame-utils: sw-cursor"
 ENTRY_NAME = "curiousj-framekit-cursor.desktop"
 ENTRY_TITLE = "Name=curiousj-framekit cursor size"
-OLD_ENTRY_NAME = "steam-frame-utils-cursor.desktop"
-OLD_ENTRY_TITLE = "Name=steam-frame-utils cursor size"
 DESKTOP_CHOICE = click.Choice(["frametop", "stock"])
 
 
@@ -185,19 +182,13 @@ def conf_path(home: Path | None = None) -> Path:
 
 def conf_state(text: str | None, choice: bool | None) -> tuple[str, str]:
     """(value, kind) for the environment.d file: value "on", "off" or
-    "" (unknown), kind "none", "default", "chosen" or "other". An old
-    steam-frame-utils marker file counts as chosen."""
+    "" (unknown), kind "none", "default", "chosen" or "other"."""
     if text is None:
         return "", "none"
     if text == ON_TEXT:
         return "on", "chosen" if choice is not None else "default"
     if text == OFF_TEXT:
         return "off", "chosen" if choice is not None else "default"
-    lines = text.splitlines()
-    if lines and lines[0].startswith(OLD_MARKER):
-        chosen = lines[0][len(OLD_MARKER):].strip()
-        if chosen in ("on", "off"):
-            return chosen, "chosen"
     return "", "other"
 
 
@@ -217,7 +208,7 @@ def entry_text(cjf: str) -> str:
 
 
 def is_our_entry(text: str) -> bool:
-    return ENTRY_TITLE in text.splitlines() or OLD_ENTRY_TITLE in text.splitlines()
+    return ENTRY_TITLE in text.splitlines()
 
 
 def autostart_dirs(home: Path | None = None) -> list[tuple[Path, bool]]:
@@ -248,8 +239,7 @@ def put_conf(opts: Options, text: str, why: str) -> bool:
 
 
 def put_entries(opts: Options) -> bool:
-    """The autostart entry into each desktop's autostart dir; an old
-    steam-frame-utils entry there goes."""
+    """The autostart entry into each desktop's autostart dir."""
     changed = False
     text = entry_text(cmdline.cjf_path())
     for base, present in autostart_dirs():
@@ -257,9 +247,6 @@ def put_entries(opts: Options) -> bool:
         if not present:
             cmdline.say("skip", f"{cmdline.tilde(dst)}: no Frametop; re-run after installing it")
             continue
-        old = base / "autostart" / OLD_ENTRY_NAME
-        if old.exists() and is_our_entry(read_text(old) or ""):
-            changed |= cmdline.remove_file(opts, old, "the old name")
         changed |= cmdline.write_file(opts, dst, text)
     return changed
 
@@ -268,14 +255,13 @@ def remove_entries(opts: Options,
                    why: str = "without the software cursor the size keeps") -> bool:
     changed = False
     for base, present in autostart_dirs():
-        for name in (ENTRY_NAME, OLD_ENTRY_NAME):
-            dst = base / "autostart" / name
-            if not dst.exists() and not dst.is_symlink():
-                continue
-            if is_our_entry(read_text(dst) or ""):
-                changed |= cmdline.remove_file(opts, dst, why)
-            else:
-                cmdline.say("skip", f"{cmdline.tilde(dst)} isn't the kit's entry; left alone")
+        dst = base / "autostart" / ENTRY_NAME
+        if not dst.exists() and not dst.is_symlink():
+            continue
+        if is_our_entry(read_text(dst) or ""):
+            changed |= cmdline.remove_file(opts, dst, why)
+        else:
+            cmdline.say("skip", f"{cmdline.tilde(dst)} isn't the kit's entry; left alone")
     if not changed:
         cmdline.say("ok", f"no cursor size entry: {why}")
     return changed
@@ -306,9 +292,8 @@ def show_software(opts: Options) -> int:
     cmdline.say("Desktop Mode", "running (KWin took the file at its start)" if stock.running()
                 else "not running")
     for base, _ in autostart_dirs():
-        for name in (ENTRY_NAME, OLD_ENTRY_NAME):
-            if (base / "autostart" / name).is_file():
-                cmdline.say("size entry", cmdline.tilde(base / "autostart" / name))
+        if (base / "autostart" / ENTRY_NAME).is_file():
+            cmdline.say("size entry", cmdline.tilde(base / "autostart" / ENTRY_NAME))
     return 0
 
 

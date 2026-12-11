@@ -83,9 +83,7 @@ interactive.
 A choice is `software = true` or `false` under `[cursor]` in
 `~/.config/curiousj-framekit/config.toml`, and the file then holds
 `KWIN_FORCE_SW_CURSOR=1` or `=0`; `cjf cursor software default` drops
-the choice. (Before the kit, the choice was a marker line at the top of
-the file, `# steam-frame-utils: sw-cursor on` or `off`; such a file is
-still recognized, and `auto` carries its choice into the config.) A size entry of ours is known by its `Name=` line, so one
+the choice. A size entry of ours is known by its `Name=` line, so one
 rendered with an older checkout path is replaced too. The
 `environment.d` change needs a reboot either way: KWin reads the
 variable once, at its start (a function-local static in kwin 6.2's

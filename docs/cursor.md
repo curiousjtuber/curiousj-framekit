@@ -29,7 +29,7 @@ Interactive, with nothing in place, it offers the software cursor
 instead. `on` and `off` are a choice it keeps, written into the file
 with a marker line (`KWIN_FORCE_SW_CURSOR=0` for `off`, so a later run
 neither reinstalls nor removes it); `default` forgets the choice. A file
-there that isn't steam-frame-utils' is left alone by `auto` and
+there that isn't the kit's is left alone by `auto` and
 `default`, and backed up by `on` and `off`. Frametop's session script
 sets the variable for its own KWin, so `cjf cursor software` doesn't change the
 Frametop desktop's cursor.

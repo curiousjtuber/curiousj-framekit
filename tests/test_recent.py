@@ -92,9 +92,8 @@ class Config(unittest.TestCase):
         logs.mkdir()
         (logs / "Player-prev.log").write_text(PREV)
         (logs / "Player.log").write_text(LOG)
-        with mock.patch.object(recent, "OLD_HIST", self.dir / "none"):
-            recent.record(logs)
-            recent.record(logs)
+        recent.record(logs)
+        recent.record(logs)
         return recent.history_path().read_text().splitlines()
 
     def test_record_keeps_all_by_default_and_at_zero(self):
@@ -114,4 +113,4 @@ class Hook(unittest.TestCase):
                          "/home/steamos/.local/bin/beat-saber-recent --record")
 
     def test_history_missing_files(self):
-        self.assertEqual(recent.read_history(Path("/nonexistent/a"), Path("/nonexistent/b")), [])
+        self.assertEqual(recent.read_history(Path("/nonexistent/a")), [])

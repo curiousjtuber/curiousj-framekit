@@ -31,10 +31,6 @@ are live:
 uv tool install --editable ~/curiousj-framekit && cjf init
 ```
 
-A Frame still set up by `steam-frame-utils`' `setup.sh` moves over
-with `cjf migrate`, which the kit had up to 0.5.1: install that
-release, run it once, then update.
-
 ## Commands
 
 | | |
