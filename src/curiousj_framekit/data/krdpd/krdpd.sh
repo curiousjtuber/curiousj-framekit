@@ -26,9 +26,9 @@
 # krdp-pointer-cache-check.patch is a fix alone, upstream since !292
 # and in no release yet: a viewer without a pointer cache is refused
 # where stock krdp crashed. krdp-repeated-move.patch is another fix
-# alone, ours: a viewer that sends a move to where its pointer already
-# is (Microsoft's client for macOS) no longer pulls the PC's pointer
-# back there.
+# alone, upstream since !306 and in no release yet either: a viewer
+# that sends a move to where its pointer already is (Microsoft's
+# client for macOS) no longer pulls the PC's pointer back there.
 #
 # Named for the kit, not for how it shows the pointer: until
 # 2026-12-08 the server painted the pointer into the video for a
