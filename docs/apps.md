@@ -120,11 +120,12 @@ cjf rdp start [--desktop frametop|stock|DIR] [--port N] [--user NAME] [--address
 `stop`, `status`, `log` and `password [NEW | --generate]` are the
 rest; nothing starts by itself.
 
-- **Which desktop.** Frametop's when that runs. The stock Desktop only
-  with `--force`: on SteamOS 0.4.5 its KWin, 6.2.5 on the X11 backend
-  inside gamescope, crashed in its screencast plugin as soon as a
-  client connected, which leaves a bare KWin until you log out of it.
-  Frametop's KWin, on the Wayland backend, streams fine.
+- **Which desktop.** Frametop's when that runs, or the stock Desktop
+  with `--desktop stock`. The server is started without the shell's
+  `LD_LIBRARY_PATH`: in Desktop Mode that has Steam's runtime, whose
+  libavcodec has no libx264, and a server that loads it shows clients
+  a blue or black screen (`No encoder could be created` in `cjf rdp
+  log`).
 - **The port** is 3391 by default: 3389 is SteamOS's own xrdp, which
   logs into a separate X11 session, and 3390 is Frametop Remote
   Access's krdp when that is on, so `cjf rdp` runs beside either.

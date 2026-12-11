@@ -70,3 +70,19 @@ class Password(unittest.TestCase):
         pw = rdp.make_password()
         self.assertEqual(len(pw), 20)
         self.assertTrue(pw.isalnum())
+
+
+class ServerEnv(unittest.TestCase):
+    def test_steams_libraries_stay_out(self):
+        # Desktop Mode's shells have Steam's runtime there, and its
+        # libavcodec has no H.264 encoder for the server.
+        from unittest import mock
+        shell = {"LD_LIBRARY_PATH": "/home/steamos/.local/share/Steam/steamrtarm64",
+                 "XDG_CONFIG_HOME": "/run/user/1000/nested_plasma/config", "PATH": "/usr/bin"}
+        with mock.patch.dict(os.environ, shell, clear=True):
+            env = rdp.server_env(Path("/run/user/1000/nested_plasma/wayland-0"))
+        self.assertNotIn("LD_LIBRARY_PATH", env)
+        self.assertNotIn("XDG_CONFIG_HOME", env)
+        self.assertEqual(env["WAYLAND_DISPLAY"], "/run/user/1000/nested_plasma/wayland-0")
+        self.assertEqual(env["QT_QPA_PLATFORM"], "wayland")
+        self.assertEqual(env["PATH"], "/usr/bin")

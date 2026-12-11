@@ -5,7 +5,7 @@ Remote Desktop: every screen of that desktop, side by side as KWin
 arranges them, the cursor drawn by the viewer. Started by hand, never
 automatically.
 
-    cjf rdp start [--desktop frametop|stock|DIR] [--port N] [--user NAME] [--address ADDR] [--force]
+    cjf rdp start [--desktop frametop|stock|DIR] [--port N] [--user NAME] [--address ADDR]
     cjf rdp stop | status [--keys] | log [LINES]
     cjf rdp password [NEW | --generate]
     cjf rdp gui
@@ -13,12 +13,7 @@ automatically.
 --desktop  which desktop to serve: frametop (Frametop's, runtime dir
            /run/user/UID/frametop), stock (SteamOS's Desktop,
            /run/user/UID/nested_plasma), or a runtime dir holding a
-           wayland-0 socket. Default: frametop when it runs. stock
-           needs --force: on SteamOS 0.4.5 the stock desktop's KWin
-           (6.2.5 on its X11 backend inside gamescope) crashes in its
-           screencast plugin as soon as a client connects, leaving a
-           bare KWin that only logging out of it clears; Frametop's
-           KWin (Wayland backend) streams fine.
+           wayland-0 socket. Default: frametop when it runs.
 --port     default 3391, or [rdp] port in the kit's config file. 3389
            is SteamOS's own xrdp (a separate X11 session), 3390
            Frametop Remote Access's krdp; this one runs beside either.
@@ -227,15 +222,44 @@ def rdp() -> None:
     pass
 
 
+def server_env(sock: Path) -> dict[str, str]:
+    """The environment krdpserver runs in, serving the desktop whose
+    Wayland socket is sock."""
+    # The server gets the user's real runtime and XDG dirs, whatever
+    # this shell inherited from a nested session, so that its files are
+    # in the same places wherever it was started from. WAYLAND_DISPLAY,
+    # as an absolute path, is the socket libwayland opens; KWin trusts
+    # the server through its desktop file.
+    env = dict(os.environ, XDG_RUNTIME_DIR=str(desktops.run_dir()))
+    for var in ("XDG_CONFIG_HOME", "XDG_STATE_HOME", "XDG_DATA_HOME", "XDG_CACHE_HOME"):
+        env.pop(var, None)
+    env["WAYLAND_DISPLAY"] = str(sock)
+    # A shell in Desktop Mode has Steam's runtime on LD_LIBRARY_PATH,
+    # and its libavcodec has no libx264: the server then finds no H.264
+    # encoder ("No encoder could be created") and a client logs in to a
+    # blank screen. The server finds its own libraries by its runpath
+    # and needs none of that variable.
+    env.pop("LD_LIBRARY_PATH", None)
+    # The user's bus for its tray item, when this shell has none (ssh).
+    env.setdefault("DBUS_SESSION_BUS_ADDRESS", f"unix:path={desktops.run_dir()}/bus")
+    env["LANG"] = "C.UTF-8"
+    # Qt picks its platform from XDG_SESSION_TYPE, which ssh doesn't
+    # set, and once stderr isn't a terminal it logs to the journal
+    # instead: the server is told both, so that it opens the Wayland
+    # socket above and `cjf rdp log` holds what it said.
+    env["QT_QPA_PLATFORM"] = "wayland"
+    env["QT_FORCE_STDERR_LOGGING"] = "1"
+    return env
+
+
 @rdp.command(cls=cmdline.Command, help="Start krdpserver on a running desktop.")
 @click.option("--desktop", help="frametop, stock, or a runtime dir with a wayland-0 socket.")
 @click.option("--port", type=int, default=None, help="Default 3391, or [rdp] port in the config.")
 @click.option("--user", default=None, help="The login name clients give; default this user.")
 @click.option("--address", default="0.0.0.0", help="Listen address; default every address.")
-@click.option("--force", is_flag=True, help="Serve the stock desktop despite its KWin crash.")
 @pass_options
 def start(opts: Options, desktop: str | None, port: int | None, user: str | None,
-          address: str, force: bool) -> int:
+          address: str) -> int:
     where.require_host("rdp")
     port = port or default_port()
     user = user or pwd.getpwuid(os.getuid()).pw_name
@@ -251,34 +275,14 @@ def start(opts: Options, desktop: str | None, port: int | None, user: str | None
     sock = runtime / "wayland-0"
     if not sock.is_socket():
         raise cmdline.Error(f"no Wayland socket at {sock}: is that desktop running?")
-    if runtime == desktops.desktops()["stock"].runtime and not force:
-        raise cmdline.Error("the stock desktop's KWin crashes when captured on this SteamOS "
-                            "(see --help); --force tries anyway")
     ensure_creds(opts)
     log = log_path()
     log.parent.mkdir(parents=True, exist_ok=True)
     conf = conf_dir()
-    # The server gets the user's real runtime and XDG dirs, whatever
-    # this shell inherited from a nested session, so that its files are
-    # in the same places wherever it was started from. WAYLAND_DISPLAY,
-    # as an absolute path, is the socket libwayland opens; KWin trusts
-    # the server through its desktop file.
-    env = dict(os.environ, XDG_RUNTIME_DIR=str(desktops.run_dir()))
-    for var in ("XDG_CONFIG_HOME", "XDG_STATE_HOME", "XDG_DATA_HOME", "XDG_CACHE_HOME"):
-        env.pop(var, None)
-    env["WAYLAND_DISPLAY"] = str(sock)
+    env = server_env(sock)
     password = (conf / "password").read_text().strip()
     server_args = ["--plasma", "--address", address, "--port", str(port), "-u", user, "-p", password,
                    "--certificate", str(conf / "cert.pem"), "--certificate-key", str(conf / "key.pem")]
-    # The user's bus for its tray item, when this shell has none (ssh).
-    env.setdefault("DBUS_SESSION_BUS_ADDRESS", f"unix:path={desktops.run_dir()}/bus")
-    env["LANG"] = "C.UTF-8"
-    # Qt picks its platform from XDG_SESSION_TYPE, which ssh doesn't
-    # set, and once stderr isn't a terminal it logs to the journal
-    # instead: the server is told both, so that it opens the Wayland
-    # socket above and `cjf rdp log` holds what it said.
-    env["QT_QPA_PLATFORM"] = "wayland"
-    env["QT_FORCE_STDERR_LOGGING"] = "1"
     argv = [str(home_binary()), *server_args]
     cmdline.log(opts, f"+ {home_binary()} --plasma ... (the password is not logged)")
     with log.open("w") as out:

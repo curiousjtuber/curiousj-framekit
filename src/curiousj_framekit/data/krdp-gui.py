@@ -282,21 +282,9 @@ class Window(Adw.ApplicationWindow):
         if self.keys.get("running") == "yes":
             self.run(["stop"], "Stopping…")
             return
-        desktop = DESKTOPS[self.desktop_row.get_selected()][0]
-        if desktop == "stock":
-            d = Adw.AlertDialog.new(
-                "Serve SteamOS's Desktop?",
-                "On SteamOS 0.4.5 its KWin crashes in its screencast plugin as soon as a "
-                "client connects, leaving a bare KWin that only logging out of it clears.")
-            d.add_response("cancel", "Cancel")
-            d.add_response("start", "Start anyway")
-            d.set_response_appearance("start", Adw.ResponseAppearance.DESTRUCTIVE)
-            d.connect("response", lambda _d, r: r == "start" and self.start(["--force"]))
-            d.present(self)
-            return
-        self.start([])
+        self.start()
 
-    def start(self, extra, then=None):
+    def start(self, then=None):
         args = ["start", "--desktop", DESKTOPS[self.desktop_row.get_selected()][0],
                 "--port", str(int(self.port_row.get_value()))]
         user = self.login_row.get_text().strip()
@@ -308,12 +296,11 @@ class Window(Adw.ApplicationWindow):
                 self.alert("No tailnet address", "Tailscale isn't up on the Frame.")
                 return
             args += ["--address", tail]
-        self.run(args + extra, "Starting…", then)
+        self.run(args, "Starting…", then)
 
     def restart(self):
         """Stop, then start with what it served (the settings show that while it runs)."""
-        force = ["--force"] if self.keys.get("desktop") == f"{RUN}/nested_plasma" else []
-        self.run(["stop"], "Stopping…", lambda: self.start(force, lambda: self.toast(
+        self.run(["stop"], "Stopping…", lambda: self.start(lambda: self.toast(
             "Restarted with the new password")))
 
     # --- password -----------------------------------------------------
