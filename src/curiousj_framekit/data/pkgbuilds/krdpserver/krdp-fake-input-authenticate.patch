@@ -1,0 +1,21 @@
+krdp 6.6.7: the Plasma session tells KWin who is sending input. Its
+fake input device never sends the protocol's authenticate request,
+and KWin (6.6.2, backends/fakeinput) drops every pointer, button, axis
+and key event of a device that has not: a client sees the desktop and
+can do nothing in it, on any desktop served with --plasma. KWin
+grants the request as it comes; who may bind the interface at all is
+decided by the server's desktop file. Ours, not upstream: 6.8 sends
+input through KWin's EIS interface instead.
+
+--- a/src/PlasmaScreencastV1Session.cpp
++++ b/src/PlasmaScreencastV1Session.cpp
+@@ -32,6 +32,9 @@
+     {
+         initialize();
+         Q_ASSERT(isActive());
++        // KWin drops every event of a fake input device until it has
++        // been told who is asking.
++        authenticate(QStringLiteral("KRDP"), QStringLiteral("Remote desktop session input"));
+     }
+ };
+ 

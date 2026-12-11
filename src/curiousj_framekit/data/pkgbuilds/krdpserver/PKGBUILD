@@ -19,6 +19,9 @@
 # wrong: with --plasma and no --monitor it never asks KWin for a
 # stream, so a client sees an empty screen; krdp-plasma-stream.patch
 # is upstream's fix for that, which the 6.6 releases don't have.
+# Another: its fake input device never authenticates to KWin, which
+# then drops the client's pointer and keys;
+# krdp-fake-input-authenticate.patch sends the request.
 #
 # The host has FreeRDP 3 with its server library, kpipewire, PAM,
 # PipeWire, libva, ffmpeg and the Frameworks, all with headers. The
@@ -55,7 +58,7 @@
 
 pkgname=krdpserver
 pkgver=6.6.7
-pkgrel=2
+pkgrel=3
 pkgdesc="KRdp's server, built for ~/.local on the Steam Frame host with a kpipewire of its own"
 arch=('aarch64' 'x86_64')
 url='https://invent.kde.org/plasma/krdp'
@@ -96,6 +99,7 @@ source=(
   qtkeychain::git+https://github.com/frankosterfeld/qtkeychain.git#commit=${_qtkeychain_commit}
   krdp-ext-security.patch
   krdp-plasma-stream.patch
+  krdp-fake-input-authenticate.patch
 )
 # The tarballs as checked against their signatures: krdp's and
 # kpipewire's by Bhushan Shah's Plasma release key,
@@ -106,7 +110,8 @@ b2sums=('afdb221d0da74edf645cd2e4fa71667f139ec8c10968cca6c26fbec3df260d891dd344d
         '21fe83d5c7ef94593ced840bffe870f783f051c91c5c082dfb9cbadf243db6f9087cfb9630e8e57d0a9ef3d9558580cead33a73ed4945177f8121317c6a96572'
         'SKIP'
         'e2ea891ad5faaa68c78404c3f6add0a8dc9cf855d7eff02103aa5b2dc6213993e2914d2c2f2ea0cbcb67ccb53da2719d35d1d29ffc630ba333ea1e161ffda95c'
-        'cf7aa6a6d781ca6659e92bb02d4e9db6ee47114ceb9c9dfb7386bdde7d87e64285e5b4ea37f1d0413bb5e7e8823fe4f7de698617cfbdba716a7a3b37a0f334b9')
+        'cf7aa6a6d781ca6659e92bb02d4e9db6ee47114ceb9c9dfb7386bdde7d87e64285e5b4ea37f1d0413bb5e7e8823fe4f7de698617cfbdba716a7a3b37a0f334b9'
+        '705e6cc4cbc0acdf3c65a6391e0c2264e04f7c49ab65161f4e0cc8837fe719fb8ff310a55b411994fb447c1ed764115814ac18be6aeb59a8db36b14640088c45')
 
 _prefix=$HOME/.local
 _home=$_prefix/lib/krdpserver
@@ -119,6 +124,7 @@ prepare() {
   cd krdp-${pkgver}
   patch -p1 --forward < "$srcdir/krdp-ext-security.patch"
   patch -p1 --forward < "$srcdir/krdp-plasma-stream.patch"
+  patch -p1 --forward < "$srcdir/krdp-fake-input-authenticate.patch"
 }
 
 # The RUNPATH is set by hand rather than by ECM, whose default would

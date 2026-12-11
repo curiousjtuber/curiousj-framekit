@@ -63,6 +63,7 @@ open, and the channel versions sit unsent on the forks (branches
 | `krdpd/krdp-repeated-move.patch` | the same script, last | ours, not upstream | sent as [!306](https://invent.kde.org/plasma/krdp/-/merge_requests/306) on 2026-12-09, open. A move to where the viewer's pointer already is, which Microsoft's client for macOS sends while the PC's mouse moves, is dropped: passed on, it pulled the PC's pointer back to the Mac's. Stock krdp has the fault, seen with the Mac on the distribution's 6.8.4. It goes when the host's Plasma has it |
 | `pkgbuilds/krdpserver/krdp-ext-security.patch` | `krdpserver` package, krdp 6.6.7 | backport | one line of `f868133` (Plasma/6.8 as `31824f9`); in 6.8 |
 | `pkgbuilds/krdpserver/krdp-plasma-stream.patch` | `krdpserver` package | backport, rebased | `429f584c`, not in the 6.6 releases, with the server side upstream changed separately |
+| `pkgbuilds/krdpserver/krdp-fake-input-authenticate.patch` | `krdpserver` package | ours, not upstream | not sent: 6.8 sends input through KWin's EIS interface instead. The 6.6 Plasma session never authenticates its fake input device, and KWin drops such a device's events |
 
 ### KRDC (the RDP and VNC client)
 

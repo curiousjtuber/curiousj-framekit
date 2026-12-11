@@ -153,7 +153,7 @@ Frameworks and Qt in a few minutes, under `~/.local/lib/krdpserver`.
   (`src/curiousj_framekit/data/pkgbuilds/krdpserver/`) says why that
   release, the last of the Plasma 0.5.11 runs, and what it carries:
   a kpipewire of its own, 6.6.7 for its cursor fix, qtkeychain, and
-  two patches to krdp ([patches.md](patches.md)). 6.6.7 offers clients
+  three patches to krdp ([patches.md](patches.md)). 6.6.7 offers clients
   TLS security, not NLA, and checks the name and password itself once
   they connect; NLA comes back with krdp 6.8.
 - **No permission bypass.** It is unsandboxed, so KWin grants it the
