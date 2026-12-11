@@ -109,6 +109,14 @@ stop`, sends SIGTERM, which ends the app, and SIGKILL three seconds
 later, which is what ends gamescope. Nothing in a compositor overlay
 needs a graceful exit.
 
+A panel also ends with the VR session. Its unit is bound to
+`gamescope-session.target` (`BindsTo=`), which stops when Steam or
+SteamVR is restarted. Before 2026-12-11 a panel outlived that: it
+belonged to a vrserver that was gone, showed nowhere, and still held
+its name and, for `cjf panel desktop`, Desktop Mode's socket, so the
+next start was refused until `cjf panel stop`. Start the panel again
+after such a restart.
+
 The app sees X11 through gamescope's Xwayland. Qt apps get
 `QT_QPA_PLATFORM=xcb`, the path gamescope is built around; `--wayland`
 offers xdg-shell instead (`--expose-wayland`) and leaves Qt alone.

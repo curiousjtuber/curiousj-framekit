@@ -97,7 +97,9 @@ class Argv(unittest.TestCase):
         self.assertIn("--setenv=QT_QPA_PLATFORM=xcb", argv)
         self.assertEqual(argv[argv.index("--"):], ["--", "gamescope", "--", "krdc"])
         self.assertEqual(argv[argv.index("--description") + 1], "cjf panel krdc")
-        self.assertEqual(argv[argv.index("--property") + 1], "TimeoutStopSec=3")
+        properties = [argv[i + 1] for i, a in enumerate(argv) if a == "--property"]
+        self.assertEqual(properties, ["TimeoutStopSec=3", "BindsTo=gamescope-session.target",
+                                      "After=gamescope-session.target"])
 
     def test_the_app_is_wrapped_so_that_its_exit_ends_the_unit(self):
         argv = panel.wrapped("cjf-panel-krdc", ["/home/u/.local/bin/krdc", "--fullscreen", "rdp://pc"])

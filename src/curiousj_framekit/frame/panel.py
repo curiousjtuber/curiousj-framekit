@@ -225,6 +225,11 @@ def manager_env() -> dict[str, str]:
     return dict(os.environ, XDG_RUNTIME_DIR=str(desktops.run_dir()))
 
 
+# The user manager's target for the headset's session: gamescope,
+# Steam and SteamVR are its parts, and it stops when SteamVR does.
+SESSION_TARGET = "gamescope-session.target"
+
+
 def wrapped(unit: str, command: list[str]) -> list[str]:
     """The app, then the unit's end. gamescope's OpenVR backend keeps
     running after its child exits and ignores SIGTERM and SIGINT (the
@@ -238,10 +243,15 @@ def run_argv(unit: str, env: dict[str, str], argv: list[str]) -> list[str]:
     """systemd-run for the panel: a transient service in the user
     manager, collected when it ends however it ends, quiet about it.
     A stop sends SIGTERM, which ends the app, and SIGKILL three seconds
-    later, which is what ends gamescope."""
+    later, which is what ends gamescope. The unit is bound to the VR
+    session's target and stops with it: a panel that outlives a restart
+    of Steam or SteamVR belongs to a vrserver that is gone, shows
+    nowhere, and is in the way of the next start (the desktop's
+    socket, the panel's name)."""
     return ["systemd-run", "--user", "--collect", "--quiet", "--unit", unit,
             "--description", f"cjf panel {panel_name(unit)}",
             "--property", "TimeoutStopSec=3",
+            "--property", f"BindsTo={SESSION_TARGET}", "--property", f"After={SESSION_TARGET}",
             *(f"--setenv={k}={v}" for k, v in env.items()), "--", *argv]
 
 
