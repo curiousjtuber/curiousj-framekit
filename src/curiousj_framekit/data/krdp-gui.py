@@ -1,6 +1,6 @@
 #!/usr/bin/python3
-# curiousj-framekit: a window for `cjf rdp`, KRdp's RDP server for a
-# Plasma desktop on the Frame. Starts and stops it, shows where to
+# curiousj-framekit: a window for `cjf rdp`, KRdp's RDP server for
+# SteamOS's Desktop on the Frame. Starts and stops it, shows where to
 # connect and the password, and its log. Every action runs cjf itself
 # (status through `cjf rdp status --keys`), so the two never disagree;
 # the server keeps running after the window closes. The krdpserver
@@ -25,7 +25,6 @@ from gi.repository import Adw, Gdk, Gio, GLib, Gtk  # noqa: E402
 APP_ID = "io.github.curiousjtuber.Krdpd"
 CJF = os.environ.get("CJF") or shutil.which("cjf") or os.path.expanduser("~/.local/bin/cjf")
 RUN = f"/run/user/{os.getuid()}"
-DESKTOPS = [("frametop", "Frametop's desktop"), ("stock", "SteamOS's Desktop")]
 POLL_SECONDS = 3
 
 
@@ -60,7 +59,6 @@ class Window(Adw.ApplicationWindow):
         self.busy = False
         self.polling = False
         self.password = None  # the text, once shown or copied
-        self.defaults_set = False
 
         self.toasts = Adw.ToastOverlay()
         view = Adw.ToolbarView()
@@ -116,9 +114,6 @@ class Window(Adw.ApplicationWindow):
         # What the next start serves; while it runs, what it serves.
         self.settings = Adw.PreferencesGroup(title="Serve")
         page.add(self.settings)
-        self.desktop_row = Adw.ComboRow(title="Desktop",
-                                        model=Gtk.StringList.new([d[1] for d in DESKTOPS]))
-        self.settings.add(self.desktop_row)
         self.listen_row = Adw.ComboRow(
             title="Listen on", model=Gtk.StringList.new(["Every address", "The tailnet only"]))
         self.settings.add(self.listen_row)
@@ -170,12 +165,6 @@ class Window(Adw.ApplicationWindow):
         k = self.keys
         installed = k.get("installed") == "yes"
         running = k.get("running") == "yes"
-        if not self.defaults_set:
-            # Frametop's when it runs, as cjf rdp's own default.
-            if k.get("frametop") != "yes" and k.get("stock") == "yes":
-                self.desktop_row.set_selected(1)
-            self.defaults_set = True
-
         if not installed:
             self.state_row.set_title("Not installed")
             self.state_row.set_subtitle("Run cjf install krdpserver")
@@ -184,7 +173,8 @@ class Window(Adw.ApplicationWindow):
             self.state_row.set_subtitle(f"port {k.get('port', '?')}, pid {k.get('pid', '?')}")
         else:
             self.state_row.set_title("Stopped")
-            self.state_row.set_subtitle("")
+            self.state_row.set_subtitle("" if k.get("stock") == "yes"
+                                        else "SteamOS's Desktop isn't running")
         self.set_toggle(running, installed)
 
         self.connect_group.set_visible(running)
@@ -194,10 +184,7 @@ class Window(Adw.ApplicationWindow):
             self.login_row.set_text(k.get("user", ""))
             self.listen_row.set_selected(0 if k.get("address", "0.0.0.0") in ("0.0.0.0", "::")
                                          else 1)
-            d = k.get("desktop", "")
-            self.desktop_row.set_selected(1 if d == f"{RUN}/nested_plasma" else 0)
         self.settings.set_sensitive(not running and not self.busy)
-        self.desktop_row.set_subtitle(self.desktops_up())
         tail = k.get("tailnet_ip", "")
         self.listen_row.set_subtitle(f"tailnet address {tail}" if tail else "no tailnet")
 
@@ -213,12 +200,7 @@ class Window(Adw.ApplicationWindow):
             self.load_log()
 
     def desktop_name(self, d):
-        return {f"{RUN}/frametop": "Frametop's desktop",
-                f"{RUN}/nested_plasma": "SteamOS's Desktop"}.get(d, d or "?")
-
-    def desktops_up(self):
-        up = [name for key, name in DESKTOPS if self.keys.get(key) == "yes"]
-        return "running: " + ", ".join(up) if up else "neither desktop is running"
+        return {f"{RUN}/nested_plasma": "SteamOS's Desktop"}.get(d, d or "?")
 
     def show_addresses(self):
         k = self.keys
@@ -285,8 +267,7 @@ class Window(Adw.ApplicationWindow):
         self.start()
 
     def start(self, then=None):
-        args = ["start", "--desktop", DESKTOPS[self.desktop_row.get_selected()][0],
-                "--port", str(int(self.port_row.get_value()))]
+        args = ["start", "--port", str(int(self.port_row.get_value()))]
         user = self.login_row.get_text().strip()
         if user:
             args += ["--user", user]

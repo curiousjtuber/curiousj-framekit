@@ -1,19 +1,19 @@
-"""cjf rdp -- serve a Plasma desktop running on the Frame over RDP, with
+"""cjf rdp -- serve SteamOS's Desktop Mode on the Frame over RDP, with
 KDE's krdpserver, the one `cjf install krdpserver` builds for ~/.local
 (minutes, against the host's libraries). For KRDC, Remmina or Windows
 Remote Desktop: every screen of that desktop, side by side as KWin
 arranges them, the cursor drawn by the viewer. Started by hand, never
 automatically.
 
-    cjf rdp start [--desktop frametop|stock|DIR] [--port N] [--user NAME] [--address ADDR]
+    cjf rdp start [--desktop DIR] [--port N] [--user NAME] [--address ADDR]
     cjf rdp stop | status [--keys] | log [LINES]
     cjf rdp password [NEW | --generate]
     cjf rdp gui
 
---desktop  which desktop to serve: frametop (Frametop's, runtime dir
-           /run/user/UID/frametop), stock (SteamOS's Desktop,
-           /run/user/UID/nested_plasma), or a runtime dir holding a
-           wayland-0 socket. Default: frametop when it runs.
+--desktop  another Plasma session to serve instead, by the runtime
+           dir that holds its wayland-0 socket. Default, and what
+           `stock` names: SteamOS's Desktop,
+           /run/user/UID/nested_plasma.
 --port     default 3391, or [rdp] port in the kit's config file. 3389
            is SteamOS's own xrdp (a separate X11 session), 3390
            Frametop Remote Access's krdp; this one runs beside either.
@@ -31,11 +31,9 @@ Server window, a GTK program run by the system Python for its PyGObject.
 
 Clients accept the Frame's self-signed certificate once (made here, in
 ~/.config/krdpd). KWin allows the capture through the server's desktop
-file, which the package puts in ~/.local/share/applications, so neither
-desktop needs a permission bypass.
-One thing this doesn't do for Frametop: ask ft-screens for full frame
-rate on screens you aren't looking at, so those draw slowly over RDP;
-Frametop Remote Access does that for its own server. Log:
+file, which the package puts in ~/.local/share/applications, so the
+desktop needs no permission bypass. Frametop's desktop has Frametop
+Remote Access for this, and is not served from here. Log:
 ~/.local/state/krdpd.log.
 """
 
@@ -122,19 +120,10 @@ def running() -> str | None:
 
 
 def resolve_desktop(desktop: str | None) -> Path:
-    """The runtime dir to serve, from --desktop; without it the one that
-    runs, Frametop's first."""
-    all_desktops = desktops.desktops()
-    if desktop in all_desktops:
-        return all_desktops[desktop].runtime
-    if desktop:
-        return Path(desktop)
-    for name in desktops.NAMES:
-        if all_desktops[name].running():
-            return all_desktops[name].runtime
-    f, s = all_desktops["frametop"].runtime, all_desktops["stock"].runtime
-    raise cmdline.Error(f"no desktop is running (Frametop: {f}, stock: {s}): "
-                        "start one from the launcher first")
+    """The runtime dir to serve: the stock desktop's, or --desktop's."""
+    if desktop in (None, "stock"):
+        return desktops.desktops()["stock"].runtime
+    return Path(desktop)
 
 
 def make_password() -> str:
@@ -207,7 +196,7 @@ def read_info() -> dict[str, str]:
 
 def desktop_label(runtime: str) -> str:
     base = os.path.basename(runtime.rstrip("/"))
-    return {"nested_plasma": "the stock desktop", "frametop": "Frametop"}.get(base, base)
+    return {"nested_plasma": "the stock desktop"}.get(base, base)
 
 
 def default_port() -> int:
@@ -217,7 +206,7 @@ def default_port() -> int:
 # --- the commands ---------------------------------------------------------
 
 @click.group(cls=cmdline.Group, help=__doc__,
-             short_help="serve a Plasma desktop on the Frame over RDP")
+             short_help="serve Desktop Mode on the Frame over RDP")
 def rdp() -> None:
     pass
 
@@ -253,7 +242,7 @@ def server_env(sock: Path) -> dict[str, str]:
 
 
 @rdp.command(cls=cmdline.Command, help="Start krdpserver on a running desktop.")
-@click.option("--desktop", help="frametop, stock, or a runtime dir with a wayland-0 socket.")
+@click.option("--desktop", help="Another session's runtime dir, with a wayland-0 socket.")
 @click.option("--port", type=int, default=None, help="Default 3391, or [rdp] port in the config.")
 @click.option("--user", default=None, help="The login name clients give; default this user.")
 @click.option("--address", default="0.0.0.0", help="Listen address; default every address.")
@@ -274,7 +263,8 @@ def start(opts: Options, desktop: str | None, port: int | None, user: str | None
     runtime = resolve_desktop(desktop)
     sock = runtime / "wayland-0"
     if not sock.is_socket():
-        raise cmdline.Error(f"no Wayland socket at {sock}: is that desktop running?")
+        raise cmdline.Error(f"no Wayland socket at {sock}: is that desktop running? "
+                            "(Desktop Mode starts from the launcher)")
     ensure_creds(opts)
     log = log_path()
     log.parent.mkdir(parents=True, exist_ok=True)
@@ -337,11 +327,9 @@ def keys(opts: Options) -> list[str]:
         for k, v in read_info().items():
             if k in ("desktop", "port", "user", "address"):
                 out.append(f"{k}={v}")
-    all_desktops = desktops.desktops()
     out += [f"hostname={socket.gethostname()}", f"lan_ip={lan_ip(opts)}",
             f"tailnet_ip={tailnet_ip(opts)}",
-            f"frametop={yn(all_desktops['frametop'].running())}",
-            f"stock={yn(all_desktops['stock'].running())}",
+            f"stock={yn(desktops.desktops()['stock'].running())}",
             f"password={yn((conf_dir() / 'password').exists() and (conf_dir() / 'password').stat().st_size)}"]
     return out
 

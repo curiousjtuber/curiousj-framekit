@@ -14,7 +14,7 @@
     wifi          the saved Wi-Fi networks in range
     vr            the headset and VR controllers: battery, or turn off
     controllers   the Steam Controllers paired over Bluetooth
-    rdp           serve a Plasma desktop on the Frame over RDP
+    rdp           serve Desktop Mode on the Frame over RDP
     panel         run an app in a SteamVR panel of its own, at any size
     pkg           build or relocate a package under ~/.local (pacman-home is its pacman)
     after-update  what to re-check after a SteamOS update, as one command

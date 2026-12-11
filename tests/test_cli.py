@@ -80,7 +80,7 @@ class Menu(unittest.TestCase):
                          ["cjf -- curiousj's kit for the Steam Frame.", "ENTER runs the command"])
         self.assertEqual(choose.seen[1][0], "cjf rdp>")
         self.assertEqual(choose.seen[1][1].splitlines(),
-                         ["cjf rdp -- serve a Plasma desktop on the Frame over RDP",
+                         ["cjf rdp -- serve Desktop Mode on the Frame over RDP",
                           "ENTER runs the command"])
 
     def test_vr_offers_its_actions(self):
@@ -138,7 +138,7 @@ class Menu(unittest.TestCase):
     def test_help_entry_prints_the_help(self):
         code, out, err = self.run_bare(picks("rdp", "help"))
         self.assertEqual(code, 0, out + err)
-        self.assertIn("cjf rdp -- serve a Plasma desktop", out)
+        self.assertIn("cjf rdp -- serve SteamOS's Desktop Mode", out)
         self.assertEqual(err, "ran: cjf rdp --help\n")
         code, out, err = self.run_bare(picks("help"))
         self.assertEqual(code, 0, out + err)

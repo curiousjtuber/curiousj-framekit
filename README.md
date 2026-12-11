@@ -48,7 +48,7 @@ uv tool install --editable ~/curiousj-framekit && cjf init
 | `cjf wifi [--all]` | the saved Wi-Fi networks in range, strongest first; Desktop Mode has no network applet |
 | `cjf vr [off [left\|right]]` | the headset's battery from the kernel, then SteamVR's controllers with theirs (and the AA cell's voltage under load and the NiMH charge left, worked back from the firmware's percentage); `off` as the dashboard's power menu does |
 | `cjf controllers [off [NAME]]` | the Steam Controllers paired over Bluetooth, with battery; `off` with Valve's own HID command |
-| `cjf rdp start\|stop\|status\|log\|password\|gui` | KRdp's server for a Plasma desktop on the Frame, for KRDC, Remmina or Windows Remote Desktop ([docs/apps.md](docs/apps.md)) |
+| `cjf rdp start\|stop\|status\|log\|password\|gui` | KRdp's server for SteamOS's Desktop Mode on the Frame, for KRDC, Remmina or Windows Remote Desktop ([docs/apps.md](docs/apps.md)) |
 | `cjf pkg build\|homeify\|outdated` | packages built for `~/.local` from the kit's PKGBUILDs; `pacman-home` is their pacman ([docs/packages.md](docs/packages.md)) |
 | `cjf after-update` | what to re-check after a SteamOS update, as one command, each check ending in ok or in the command that fixes it |
 | `cjf ssh [shell [COMMAND...]]\|setup\|status` | on a PC: a shell on the Frame, or one command there, under waypipe, so its windows open on the PC (`cjf ssh shell bsmanager`); `setup` makes the ssh key, copies it to the Frame and installs the kit there when it is missing; `status` says what the Frame has |

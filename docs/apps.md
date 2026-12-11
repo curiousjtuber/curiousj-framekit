@@ -107,21 +107,24 @@ ffmpeg on the headset, which SteamOS already has in `/usr/bin`.
 
 ## KRdp's server and `cjf rdp`
 
-The other direction: the Frame as the RDP host, for seeing and using a
-Plasma desktop that runs on it (Frametop's, or SteamOS's stock
-Desktop) from a PC, with KRDC, Remmina or Windows Remote Desktop.
+The other direction: the Frame as the RDP host, for seeing and using
+SteamOS's Desktop Mode from a PC, with KRDC, Remmina or Windows Remote
+Desktop.
 SteamOS has no krdp and Flathub only has the client, so the kit builds
 it.
 
 ```bash
-cjf rdp start [--desktop frametop|stock|DIR] [--port N] [--user NAME] [--address ADDR]
+cjf rdp start [--desktop DIR] [--port N] [--user NAME] [--address ADDR]
 ```
 
 `stop`, `status`, `log` and `password [NEW | --generate]` are the
 rest; nothing starts by itself.
 
-- **Which desktop.** Frametop's when that runs, or the stock Desktop
-  with `--desktop stock`. The server is started without the shell's
+- **Which desktop.** SteamOS's Desktop Mode, which has to be running.
+  Frametop's desktop is not offered since 2026-12-11: it has Frametop
+  Remote Access for this. `--desktop DIR` still serves any Plasma
+  session by the runtime dir of its `wayland-0` socket. The server is
+  started without the shell's
   `LD_LIBRARY_PATH`: in Desktop Mode that has Steam's runtime, whose
   libavcodec has no libx264, and a server that loads it shows clients
   a blue or black screen (`No encoder could be created` in `cjf rdp
@@ -136,14 +139,12 @@ rest; nothing starts by itself.
   above 1024 on the LAN ([Firewall](tailscale.md#firewall)), and RDP
   brings its own TLS and login; `--address` with the tailnet
   address keeps it off the LAN.
-- **Over RDP,** Frametop's screens you aren't looking at draw slowly,
-  since only Frametop Remote Access asks ft-screens for full rate.
 - **KRdp Server**, the menu entry the package adds, is `cjf rdp gui`:
   a window that starts and stops the same server and shows where to
   connect, the password, and the log. It runs `cjf rdp` for
   everything, so the two never disagree, and the server keeps running
   after the window closes. It is GTK 4 and libadwaita through Python,
-  all in SteamOS's image; run it on the host, from either desktop.
+  all in SteamOS's image; run it on the host.
 
 The package is built on the Frame against the host's own FreeRDP,
 Frameworks and Qt in a few minutes, under `~/.local/lib/krdpserver`.

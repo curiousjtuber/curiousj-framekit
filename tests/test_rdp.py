@@ -8,8 +8,8 @@ from curiousj_framekit.frame import rdp
 
 class Parsing(unittest.TestCase):
     def test_info(self):
-        self.assertEqual(rdp.parse_info("desktop=/run/user/1000/frametop\nport=3391\n"),
-                         {"desktop": "/run/user/1000/frametop", "port": "3391"})
+        self.assertEqual(rdp.parse_info("desktop=/run/user/1000/nested_plasma\nport=3391\n"),
+                         {"desktop": "/run/user/1000/nested_plasma", "port": "3391"})
         self.assertEqual(rdp.parse_info("server=home\npid=4242\n"), {"server": "home", "pid": "4242"})
 
 
@@ -51,8 +51,14 @@ class HomeServer(unittest.TestCase):
 
     def test_desktop_label(self):
         self.assertEqual(rdp.desktop_label("/run/user/1000/nested_plasma"), "the stock desktop")
-        self.assertEqual(rdp.desktop_label("/run/user/1000/frametop/"), "Frametop")
-        self.assertEqual(rdp.desktop_label("/tmp/other"), "other")
+        self.assertEqual(rdp.desktop_label("/tmp/other/"), "other")
+
+    def test_the_stock_desktop_unless_a_dir_is_named(self):
+        stock = rdp.desktops.desktops()["stock"].runtime
+        self.assertEqual(stock.name, "nested_plasma")
+        self.assertEqual(rdp.resolve_desktop(None), stock)
+        self.assertEqual(rdp.resolve_desktop("stock"), stock)
+        self.assertEqual(rdp.resolve_desktop("/run/user/1000/other"), Path("/run/user/1000/other"))
 
 
 class Addresses(unittest.TestCase):
