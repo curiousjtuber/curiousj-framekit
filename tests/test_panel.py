@@ -28,9 +28,18 @@ class Sizes(unittest.TestCase):
     def test_parse(self):
         self.assertEqual(panel.parse_size("3840x1080"), (3840, 1080))
         self.assertEqual(panel.parse_size(" 2560 X 1440 "), (2560, 1440))
-        for bad in ("1920", "0x1080", "wide", "1920x"):
+        for bad in ("1920", "0x1080", "wide", "1920x", "2k"):
             with self.assertRaises(cmdline.Error):
                 panel.parse_size(bad)
+
+    def test_a_size_has_names(self):
+        for name, size in (("hd", (1280, 720)), ("fhd", (1920, 1080)), ("1080p", (1920, 1080)),
+                           ("qhd", (2560, 1440)), ("4k", (3840, 2160)), ("uhd", (3840, 2160)),
+                           (" QHD ", (2560, 1440)), ("4K", (3840, 2160)), ("dfhd", (3840, 1080))):
+            self.assertEqual(panel.parse_size(name), size, name)
+        with self.assertRaises(cmdline.Error) as caught:
+            panel.parse_size("wide")
+        self.assertIn("qhd", str(caught.exception))
 
     def test_default_width_keeps_the_panel_a_metre_and_a_half_tall(self):
         self.assertEqual(panel.default_width(1920, 1080), 2.67)

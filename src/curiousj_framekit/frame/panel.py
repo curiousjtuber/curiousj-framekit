@@ -8,14 +8,19 @@ for pixel. It is the kit's build of gamescope (`cjf install
 gamescope-panel`), 3.17.1, whose VR backend starts above 1080p; the
 host's 3.16.30 aborts there.
 
-    cjf panel start [--size WxH] [--width METRES] [--name NAME] [--fullscreen] [--wayland] [--env VAR=VALUE]... [--] COMMAND [ARGS...]
-    cjf panel desktop [--size WxH] [--width METRES] [--name NAME]
+    cjf panel start [--size WxH|NAME] [--width METRES] [--name NAME] [--fullscreen] [--wayland] [--env VAR=VALUE]... [--] COMMAND [ARGS...]
+    cjf panel desktop [--size WxH|NAME] [--width METRES] [--name NAME]
     cjf panel stop [NAME]
     cjf panel status
     cjf panel log [NAME] [--lines N]
 
---size        the panel's screen, in pixels: default 1920x1080, or
-              [panel] size in the kit's config file.
+--size        the panel's screen, in pixels, or a size's name: default
+              1920x1080, or [panel] size in the kit's config file.
+              The names: hd 1280x720, fhd 1920x1080, qhd 2560x1440,
+              uhd or 4k 3840x2160, 5k 5120x2880; 720p, 1080p, 1440p
+              and 2160p for the same by height; uwfhd 2560x1080 and
+              uwqhd 3440x1440, the 21:9 ones; dfhd 3840x1080 and dqhd
+              5120x1440, two monitors side by side.
 --width       how wide the panel is, in metres: default 1.5 m tall, so
               2.67 m for 16:9 (the session's own) and 5.33 m for
               3840x1080. SteamVR's dashboard places it; its bar moves it.
@@ -72,6 +77,17 @@ from . import desktops
 from ..cmdline import Error, Options, pass_options
 
 DEFAULT_SIZE = "1920x1080"
+# Names --size and [panel] size take for a size. No 2k: it is said
+# of 2560x1440 and of 2048x1080 both.
+SIZE_NAMES = {
+    "hd": (1280, 720), "720p": (1280, 720),
+    "fhd": (1920, 1080), "1080p": (1920, 1080),
+    "qhd": (2560, 1440), "1440p": (2560, 1440),
+    "uhd": (3840, 2160), "4k": (3840, 2160), "2160p": (3840, 2160),
+    "5k": (5120, 2880),
+    "uwfhd": (2560, 1080), "uwqhd": (3440, 1440),
+    "dfhd": (3840, 1080), "dqhd": (5120, 1440),
+}
 HEIGHT_METRES = 1.5
 # The cursor image the host has (the session's own holo-cursor.png
 # isn't in the image), the hotspot Frametop uses with it.
@@ -94,9 +110,13 @@ def gamescope_binary() -> Path:
 
 
 def parse_size(text: str) -> tuple[int, int]:
+    named = SIZE_NAMES.get(text.strip().lower())
+    if named:
+        return named
     m = re.fullmatch(r"\s*(\d+)\s*[xX×]\s*(\d+)\s*", text)
     if not m or int(m.group(1)) == 0 or int(m.group(2)) == 0:
-        raise Error(f"--size wants WIDTHxHEIGHT in pixels, like 3840x1080; got {text!r}")
+        raise Error(f"--size wants WIDTHxHEIGHT in pixels, like 3840x1080, or a name "
+                    f"({', '.join(SIZE_NAMES)}); got {text!r}")
     return int(m.group(1)), int(m.group(2))
 
 
@@ -281,7 +301,7 @@ def launch(opts: Options, binary: Path, name: str, size: tuple[int, int], width_
 
 @panel.command(cls=cmdline.Command, help="Start COMMAND in a panel of its own.",
                context_settings={"ignore_unknown_options": True, "allow_interspersed_args": False})
-@click.option("--size", default=None, help="WIDTHxHEIGHT in pixels; default 1920x1080, or [panel] size in the config.")
+@click.option("--size", default=None, help="WIDTHxHEIGHT in pixels, or a name such as qhd or 4k; default 1920x1080, or [panel] size in the config.")
 @click.option("--width", "width_m", type=float, default=None, help="The panel's width in metres; default 1.5 m tall.")
 @click.option("--name", default=None, help="The panel's name; default the command's.")
 @click.option("--fullscreen", is_flag=True, help="Every window the size of the panel.")
@@ -300,7 +320,7 @@ def start(opts: Options, size: str | None, width_m: float | None, name: str | No
 
 
 @panel.command(cls=cmdline.Command, help="SteamOS's Desktop Mode in a panel, with a screen of --size.")
-@click.option("--size", default=None, help="WIDTHxHEIGHT in pixels; default 1920x1080, or [panel] size in the config.")
+@click.option("--size", default=None, help="WIDTHxHEIGHT in pixels, or a name such as qhd or 4k; default 1920x1080, or [panel] size in the config.")
 @click.option("--width", "width_m", type=float, default=None, help="The panel's width in metres; default 1.5 m tall.")
 @click.option("--name", default=DESKTOP_NAME, show_default=True, help="The panel's name.")
 @pass_options

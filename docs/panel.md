@@ -115,6 +115,25 @@ offers xdg-shell instead (`--expose-wayland`) and leaves Qt alone.
 `XCURSOR_SIZE=32` replaces the session's 256, which would cover a good
 part of the panel; `--env` adds or overrides variables.
 
+## Sizes by name
+
+`--size`, and `[panel] size` in the config file, take a name in place
+of `WxH`, in either case: `cjf panel start --size qhd -- COMMAND`.
+
+| Name | Size |
+| --- | --- |
+| `hd`, `720p` | 1280x720 |
+| `fhd`, `1080p` | 1920x1080 |
+| `qhd`, `1440p` | 2560x1440 |
+| `uhd`, `4k`, `2160p` | 3840x2160 |
+| `5k` | 5120x2880 |
+| `uwfhd` | 2560x1080 |
+| `uwqhd` | 3440x1440 |
+| `dfhd` | 3840x1080, two `fhd` side by side |
+| `dqhd` | 5120x1440, two `qhd` side by side |
+
+There is no `2k`: it is said of 2560x1440 and of 2048x1080 both.
+
 ## SteamOS's Desktop Mode in a panel
 
 ```sh

@@ -183,12 +183,14 @@ and which krdp it is depends on the host's Qt
 ## `cjf panel`
 
 ```bash
-cjf panel start [--size WxH] [--width METRES] [--name NAME] [--fullscreen] [--wayland] [--env VAR=VALUE] -- COMMAND
+cjf panel start [--size WxH|NAME] [--width METRES] [--name NAME] [--fullscreen] [--wayland] [--env VAR=VALUE] -- COMMAND
 ```
 
 Runs any app in a SteamVR panel of its own with a screen of exactly
 that size, beside Game Mode, which scales every app to one 1920x1080
 overlay: KRDC at 3840x1080 shows a PC's two monitors pixel for pixel.
+`--size` also takes a name: `hd`, `fhd`, `qhd`, `4k` and the others
+[panel.md](panel.md#sizes-by-name) lists.
 `stop`, `status` and `log` are the rest, and `cjf panel desktop --size
 WxH` runs SteamOS's own Desktop Mode in one, with a screen of that
 size in place of its 1280x800. It runs the gamescope that `cjf install
