@@ -18,8 +18,8 @@ REMOTE_BIN = 'env PATH="$HOME/.local/bin:$PATH" "$HOME/.local/bin/waypipe"'
 BATCH = ["ssh", "-o", "BatchMode=yes", "-o", "ConnectTimeout=5", DEST]
 ALL = {"cjf", "waypipe", "xwayland-satellite"}
 # The PC server's patches, in the order krdpd.sh applies them.
-PATCHES = ("krdp-pointer-cache-check.patch", "krdp-cursor-position.patch",
-           "krdp-cursor-position-own-moves.patch", "krdp-repeated-move.patch")
+PATCHES = ("krdp-pointer-cache-check.patch", "krdp-repeated-move.patch",
+           "krdp-cursor-position.patch", "krdp-cursor-position-own-moves.patch")
 
 
 class Argv(unittest.TestCase):
@@ -291,7 +291,8 @@ class Krdpd(unittest.TestCase):
 
     def test_status_says_when_the_kit_has_other_patches_than_the_build(self):
         good = self.record()
-        self.assertIn("(new: krdp-repeated-move): run install to rebuild", self.status_of(good[:-1]))
+        last = PATCHES[-1].removesuffix(".patch")
+        self.assertIn(f"(new: {last}): run install to rebuild", self.status_of(good[:-1]))
         stale = ["0" * 64 + good[0][64:], *good[1:], "abcd krdp-gone.patch applied"]
         self.assertIn("(changed: krdp-pointer-cache-check; dropped: krdp-gone): run install",
                       self.status_of(stale))

@@ -1,33 +1,46 @@
 krdp: don't send the pointer's position back for the viewer's own moves
 
-Ours, on top of krdp-cursor-position.patch (plasma/krdp!184), not
-sent yet; branch cursor-position of ~/src/krdp has it as a commit.
+Ours, on top of krdp-cursor-position.patch (plasma/krdp!184) and of
+krdp-repeated-move.patch, whose check in InputHandler it stands in
+front of. It is the second commit of plasma/krdp!307; docs/patches.md
+has how that stands.
 
 !184 sends the position with every cursor update, so also for the
 movement the viewer itself made, a moment late because it comes back
 through the stream. A viewer that does what RDP means by the update
-moves its own pointer there, and is pulled back to where it just was:
-FreeRDP's SDL client (3.34.1 and later by default, earlier with
-/grab-mouse) ended a 720 px drag 32 to 68 px short. KRDC with the
-kit's patch only painted the pointer a round trip behind the hand.
+moves its own pointer there, and is pulled back to where it just was.
+mstsc was pulled back 303 times in nine sweeps across its window,
+each too little to see; FreeRDP's SDL client (3.34.0 and later by
+default, earlier with /grab-mouse) ended a 720 px drag 36 to 88 px
+short. KRDC with the kit's patch only painted the pointer a round
+trip behind the hand.
 
-With this the server holds the position back while this viewer is
-sending pointer events, and when it has stopped for half a second
-sends it only if the pointer is somewhere else than the viewer left
-it. Movement at the PC, or from another viewer, is sent as before.
-KRDC's side (krdc-remote-cursor-position.patch) shows its own cursor
-while the pointer is used there.
+The stream tells where the pointer is, not who moved it. So the
+server keeps the positions the viewer moved the pointer to until the
+stream has shown them, and sends a position only when it is new and
+not one of those. mstsc also reports each position it is sent back
+as a move, which passed on as input would put the PC's pointer back
+where it was; the positions sent are kept the same way, and a move
+to one of them is dropped. Both lists are bounded by count, and no
+clock is involved. Movement at the PC, or from another viewer, is
+sent as it comes.
 
-Made against krdp 6.8.4.
+Until 2026-12-13 this patch held the position back for half a second
+after the viewer's pointer events instead. mstsc's reports counted as
+such events, so a resting mstsc was sent about two positions a second
+while the mouse moved at the PC.
+
+Made against krdp 6.8.4 with those two patches applied; applies to
+6.8.3 as it is.
 
 --- a/src/Cursor.cpp
 +++ b/src/Cursor.cpp
-@@ -5,14 +5,22 @@
- #include "Cursor.h"
+@@ -6,9 +6,12 @@
  
  #include <QHash>
-+#include <QTimer>
  
++#include <optional>
++
  #include <freerdp/freerdp.h>
  #include <freerdp/peer.h>
  
@@ -35,94 +48,17 @@ Made against krdp 6.8.4.
  #include "RdpConnection.h"
  
  using namespace KRdp;
- 
-+using namespace std::chrono_literals;
-+
-+// How long after a pointer event from the client the cursor's position is
-+// taken to be that event coming back through the stream.
-+static constexpr auto clientPointerEchoWindow = 500ms;
-+
- static QByteArray createXorMask(const QImage &image)
- {
-     auto converted = image.convertToFormat(QImage::Format_ARGB32);
-@@ -35,13 +43,76 @@
+@@ -35,6 +38,9 @@ public:
      CursorUpdate *lastUsedCursor = nullptr;
  
      QHash<uint32_t, CursorUpdate> cursorCache;
 +
-+    // Where the cursor is, and where the client last knew it to be: the last
-+    // position sent to it or the last one it sent itself, whichever is newer.
-+    // The client's own is in its coordinates and may be off by rounding.
-+    QPoint position;
-+    std::optional<QPoint> clientKnownPosition;
-+    bool clientKnownPositionIsExact = false;
-+    std::chrono::steady_clock::time_point lastClientPointerEvent;
-+    QTimer positionTimer;
-+
-+    void sendPosition();
++    // The cursor's position as the session last reported it.
++    std::optional<QPoint> lastPosition;
  };
  
-+void Cursor::Private::sendPosition()
-+{
-+    if (session->state() != RdpConnection::State::Streaming) {
-+        return;
-+    }
-+
-+    // A position update tells the client that the server moved the cursor, and
-+    // a client that follows it moves its own cursor there. Sent for the
-+    // client's own movement, which reaches us a moment late through the
-+    // stream, it pulls that cursor back to where it just was. So wait until
-+    // the client has stopped moving, then report the cursor only if it is
-+    // somewhere else than the client left it.
-+    const auto sinceClientEvent = std::chrono::steady_clock::now() - lastClientPointerEvent;
-+    if (sinceClientEvent < clientPointerEchoWindow) {
-+        positionTimer.start(std::chrono::ceil<std::chrono::milliseconds>(clientPointerEchoWindow - sinceClientEvent));
-+        return;
-+    }
-+
-+    if (clientKnownPosition) {
-+        const QPoint distance = position - *clientKnownPosition;
-+        if (clientKnownPositionIsExact ? distance.isNull() : distance.manhattanLength() <= 2) {
-+            return;
-+        }
-+    }
-+
-+    POINTER_POSITION_UPDATE positionUpdate;
-+    positionUpdate.xPos = position.x();
-+    positionUpdate.yPos = position.y();
-+    auto context = session->rdpPeerContext();
-+    context->update->pointer->PointerPosition(context, &positionUpdate);
-+
-+    clientKnownPosition = position;
-+    clientKnownPositionIsExact = true;
-+}
-+
  Cursor::Cursor(RdpConnection *session)
-     : QObject(nullptr)
-     , d(std::make_unique<Private>())
- {
-     d->session = session;
-+
-+    d->positionTimer.setSingleShot(true);
-+    connect(&d->positionTimer, &QTimer::timeout, this, [this]() {
-+        d->sendPosition();
-+    });
-+
-+    // Input arrives on the connection's thread; this is queued to ours.
-+    connect(session->inputHandler(), &InputHandler::inputEvent, this, [this](const std::shared_ptr<QInputEvent> &event) {
-+        if (!event->isPointerEvent()) {
-+            return;
-+        }
-+        d->lastClientPointerEvent = std::chrono::steady_clock::now();
-+        if (event->type() != QEvent::Wheel) {
-+            d->clientKnownPosition = static_cast<QSinglePointEvent *>(event.get())->position().toPoint();
-+            d->clientKnownPositionIsExact = false;
-+        }
-+    });
- }
- 
- Cursor::~Cursor()
-@@ -57,10 +128,8 @@
+@@ -57,10 +63,24 @@ void Cursor::update(const Cursor::CursorUpdate &update)
      auto context = d->session->rdpPeerContext();
      auto updatePointer = d->session->rdpPeerContext()->update->pointer;
  
@@ -130,8 +66,189 @@ Made against krdp 6.8.4.
 -    posUpd.xPos = update.position.x();
 -    posUpd.yPos = update.position.y();
 -    updatePointer->PointerPosition(context, &posUpd);
-+    d->position = update.position;
-+    d->sendPosition();
++    // A position update tells the client that something on the server moved
++    // the cursor, and a client that follows it moves its own pointer there.
++    // So send it for a position that is new and that the client did not move
++    // the cursor to itself: its own movement comes back from the session a
++    // moment late and would pull its pointer back to where it just was.
++    if (update.position != d->lastPosition) {
++        d->lastPosition = update.position;
++
++        auto inputHandler = d->session->inputHandler();
++        if (!inputHandler->takeClientPosition(update.position)) {
++            inputHandler->positionSent(update.position);
++
++            POINTER_POSITION_UPDATE posUpd;
++            posUpd.xPos = update.position.x();
++            posUpd.yPos = update.position.y();
++            updatePointer->PointerPosition(context, &posUpd);
++        }
++    }
  
      // Ignore updates with no image
      if (update.image.isNull()) {
+--- a/src/InputHandler.cpp
++++ b/src/InputHandler.cpp
+@@ -6,8 +6,10 @@
+ 
+ #include <QKeyEvent>
+ #include <QMetaObject>
++#include <QMutex>
+ #include <QSet>
+ 
++#include <algorithm>
+ #include <optional>
+ 
+ #include <xkbcommon/xkbcommon.h>
+@@ -19,6 +21,22 @@
+ namespace KRdp
+ {
+ 
++// How many pointer positions to remember each way, see InputHandler::Private.
++// The session reports a move within a frame or two and a client reports a
++// position back within a round trip, so only the last few are ever waiting.
++// The bounds are for those that never come back.
++//
++// The client's positions come at the rate of its mouse, well over a hundred
++// a second. One forgotten too early is sent back to the client and pulls its
++// pointer back, while one kept too long only hides a move by someone else to
++// that very spot, once. So that list is the roomy one.
++//
++// Positions are sent once a frame at most. One kept too long drops a move of
++// the client's own to that spot, and a client that reports nothing back
++// leaves them all waiting. So that list is the short one.
++static constexpr qsizetype maxClientPositions = 128;
++static constexpr qsizetype maxSentPositions = 32;
++
+ template<typename ReturnType, typename... MethodArgs, typename... CallArgs>
+ static BOOL invokeOnInputHandlerThread(InputHandler *inputHandler, ReturnType (InputHandler::*method)(MethodArgs...), CallArgs &&...args)
+ {
+@@ -69,6 +87,15 @@ public:
+     RdpConnection *session;
+     rdpInput *input;
+     std::optional<QPointF> lastMousePosition;
++
++    // The session tells where the cursor is, not who moved it. To tell the
++    // client's own movement from the rest: the positions the client moved the
++    // cursor to that the session has not reported yet, and the positions sent
++    // to the client that it has not reported back. Both oldest first.
++    QMutex pointerMutex;
++    QList<QPoint> clientPositions;
++    QList<QPoint> sentPositions;
++
+     // Keycodes the client currently holds, so they can be released if a key-release
+     // is lost and the client re-synchronizes its keyboard state.
+     QSet<quint32> pressedKeys;
+@@ -115,6 +142,20 @@ bool InputHandler::mouseEvent(uint16_t x, uint16_t y, uint16_t flags)
+ {
+     QPointF position = QPointF(x, y);
+ 
++    // A client that follows a position update moves its pointer there and may
++    // report that as a move: mstsc does. That is not a move of the client's
++    // own, and passed on it would put the cursor back where it was when the
++    // update was sent.
++    if (flags == PTR_FLAGS_MOVE) {
++        QMutexLocker lock(&d->pointerMutex);
++        const auto index = d->sentPositions.indexOf(position.toPoint());
++        if (index >= 0) {
++            d->sentPositions.remove(0, index + 1);
++            d->lastMousePosition = position;
++            return true;
++        }
++    }
++
+     // A client may send a move to where its pointer already is: Microsoft's
+     // client for macOS does when the cursor's shape changes. That says nothing
+     // new, but passed on it would put the cursor back there after something
+@@ -181,6 +222,13 @@ bool InputHandler::mouseEvent(uint16_t x, uint16_t y, uint16_t flags)
+     if (flags & PTR_FLAGS_DOWN) {
+         event = std::make_shared<QMouseEvent>(QEvent::MouseButtonPress, position, QPointF{}, button, button, Qt::NoModifier);
+     } else if (flags & PTR_FLAGS_MOVE) {
++        {
++            QMutexLocker lock(&d->pointerMutex);
++            d->clientPositions.append(position.toPoint());
++            if (d->clientPositions.size() > maxClientPositions) {
++                d->clientPositions.removeFirst();
++            }
++        }
+         event = std::make_shared<QMouseEvent>(QEvent::MouseMove, position, QPointF{}, button, button, Qt::NoModifier);
+     } else {
+         event = std::make_shared<QMouseEvent>(QEvent::MouseButtonRelease, position, QPointF{}, button, button, Qt::NoModifier);
+@@ -190,6 +238,43 @@ bool InputHandler::mouseEvent(uint16_t x, uint16_t y, uint16_t flags)
+     return true;
+ }
+ 
++bool InputHandler::takeClientPosition(const QPoint &position)
++{
++    QMutexLocker lock(&d->pointerMutex);
++
++    // The session reports the client's positions in the order they were made,
++    // though not each of them, so the oldest match is the one. A position went
++    // through the session's coordinates and back and may be off by rounding.
++    auto index = d->clientPositions.indexOf(position);
++    if (index < 0) {
++        const auto &positions = std::as_const(d->clientPositions);
++        const auto near = std::ranges::find_if(positions, [&position](const QPoint &clientPosition) {
++            return (clientPosition - position).manhattanLength() <= 2;
++        });
++        if (near == positions.cend()) {
++            return false;
++        }
++        index = std::distance(positions.cbegin(), near);
++    }
++    d->clientPositions.remove(0, index + 1);
++
++    // The client is moving the cursor itself. Its pointer is no longer where
++    // an earlier update put it, so it has nothing left to report back.
++    d->sentPositions.clear();
++
++    return true;
++}
++
++void InputHandler::positionSent(const QPoint &position)
++{
++    QMutexLocker lock(&d->pointerMutex);
++
++    d->sentPositions.append(position);
++    if (d->sentPositions.size() > maxSentPositions) {
++        d->sentPositions.removeFirst();
++    }
++}
++
+ bool InputHandler::extendedMouseEvent(uint16_t x, uint16_t y, uint16_t flags)
+ {
+     if (flags & PTR_FLAGS_MOVE) {
+--- a/src/InputHandler.h
++++ b/src/InputHandler.h
+@@ -44,6 +44,31 @@ public:
+     // Note: Intentional pass-by-value to ensure lifetime of the shared_ptr is extended.
+     Q_SIGNAL void inputEvent(std::shared_ptr<QInputEvent> event);
+ 
++    /**
++     * Whether a cursor position reported by the session is one the client
++     * moved the cursor to itself.
++     *
++     * The session tells where the cursor is, not who moved it. This matches
++     * the position against the client's moves that the session has not
++     * reported yet, and forgets the match and the moves before it.
++     *
++     * Thread-safe.
++     *
++     * \param position The position, in client coordinates.
++     */
++    bool takeClientPosition(const QPoint &position);
++    /**
++     * Note that a cursor position is being sent to the client.
++     *
++     * A client that moves its pointer there may report that as a move. Such
++     * a move is not one of the client's own and is not passed on as input.
++     *
++     * Thread-safe.
++     *
++     * \param position The position, in client coordinates.
++     */
++    void positionSent(const QPoint &position);
++
+ private:
+     // FreeRDP callbacks that need to call the event handler functions in the
+     // handler.

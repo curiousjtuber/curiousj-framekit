@@ -22,7 +22,9 @@
 # plasma/krdp!184, unchanged. krdp-cursor-position-own-moves.patch is
 # ours on top of it: a viewer is not sent the position its own mouse
 # just made, which pulled back the pointer of a viewer that moves its
-# pointer where the update says (FreeRDP's SDL client does).
+# pointer where the update says (mstsc and FreeRDP's SDL client do).
+# The server knows such a position by the place, not by a clock: it
+# is one that viewer just moved the pointer to.
 # krdp-pointer-cache-check.patch is a fix alone, upstream since !292
 # and in no release yet: a viewer without a pointer cache is refused
 # where stock krdp crashed. krdp-repeated-move.patch is another fix
@@ -156,14 +158,16 @@ release_keys=(
 # when the patches are refreshed for a newer release.
 known_good=6.8.3
 known_good_sha256=8a80e5a5e0f3e7b665752a60264ac36367431d6d8865cd5797370010a819a40b
-# The patches, in the order they are applied. The two fixes touch
-# other files than the position patches and than each other; the third
-# is a change to what the second adds.
+# The patches, in the order they are applied. The two fixes come
+# first; they touch other files than the position patch and than each
+# other. The last changes what the position patch adds and stands on
+# the repeated-move fix, as its commit upstream does, so it follows
+# both.
 patches=(
   krdp-pointer-cache-check.patch
+  krdp-repeated-move.patch
   krdp-cursor-position.patch
   krdp-cursor-position-own-moves.patch
-  krdp-repeated-move.patch
 )
 
 say() { printf '%s: %s\n' "$name" "$*"; }
